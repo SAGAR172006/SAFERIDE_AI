@@ -1,0 +1,38 @@
+# Python / Virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+*.spec
+
+# Runtime data, private recordings & local DB
+.env
+.env.*
+!.env.example
+_rollback/
+data/collected/
+data/processed/
+SafeRide_Data/
+configs/user_config.json
+!data/dataset_registry.json
+logs/
+*.db
+*.sqlite
+*.sqlite3
+
+# Large model weights & checkpoints
+models/pretrained/*.task
+models/checkpoints/*.pt
+models/checkpoints/*.pth
+models/exported/*.onnx
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

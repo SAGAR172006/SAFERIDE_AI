@@ -1,0 +1,380 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics — SafeRide AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#101112',
+        'on-background': '#F2F2F2',
+        'sidebar': '#141516',
+        'on-sidebar': '#F2F2F2',
+        'surface': '#191A1C',
+        'on-surface': '#F2F2F2',
+        'surface-secondary': '#222426',
+        'on-surface-secondary': '#F2F2F2',
+        'input': '#202224',
+        'on-input': '#F2F2F2',
+        'primary': '#222426',
+        'on-primary': '#F2F2F2',
+        'text-primary': '#F2F2F2',
+        'text-secondary': '#A1A1A1',
+        'text-muted': '#707478',
+        'border': '#343638',
+        'hover': '#2B2D30',
+        'on-hover': '#F2F2F2',
+        'selected': '#303337',
+        'on-selected': '#F2F2F2',
+        'accent-white': '#F2F2F2',
+        'success': '#35B779',
+        'on-success': '#101112',
+        'warning': '#E5A83B',
+        'on-warning': '#101112',
+        'emergency': '#E05252',
+        'on-emergency': '#101112',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'lg': '8px',
+        'xl': '10px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-12': '12px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'telemetry': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'micro': ['"Inter"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'app-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'page-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'section-title': ['15px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'telemetry-lg': ['20px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'telemetry-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'micro': ['12px', { lineHeight: '14px', letterSpacing: '0.02em', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-transition': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-text-primary font-body antialiased">
+  <div class="min-h-[1024px] flex bg-background text-text-primary" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Fixed-width Sidebar -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-sidebar border-r border-border flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-14 px-gutter-md flex items-center gap-gutter-12 border-b border-border">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-text-primary shrink-0" aria-hidden="true">
+            <path d="M12 3L4 6.5V12C4 16.9 7.4 21.3 12 22.5C16.6 21.3 20 16.9 20 12V6.5L12 3Z"></path>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+          <span class="font-title text-app-title text-text-primary tracking-tight" data-design-text-token="app-title">SafeRide AI</span>
+        </div>
+
+        <nav class="py-gutter-md px-gutter-sm flex flex-col gap-gutter-xs" aria-label="Main navigation">
+          <a href="../live-monitoring/LiveMonitoring.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">videocam</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Live Monitoring</span>
+          </a>
+          <a href="../incident-history/IncidentHistory.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">history</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Incident History</span>
+          </a>
+          <a href="../dataset-training/DatasetTraining.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">model_training</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Dataset Training</span>
+          </a>
+          <a href="../analytics/Analytics.html" aria-current="page" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded bg-selected text-on-selected border-l-2 border-accent-white transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg text-text-primary" aria-hidden="true">analytics</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Analytics</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Mode</span>
+          <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">Active Guard</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Build</span>
+          <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">v2.4.1-ent</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-14 px-gutter-xl bg-sidebar border-b border-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-gutter-12">
+          <h1 class="font-title text-page-title text-text-primary" data-design-text-token="page-title">Analytics</h1>
+          <span class="text-border" aria-hidden="true">/</span>
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Live Telemetry &amp; Offline Evaluation</span>
+        </div>
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex items-center gap-gutter-sm px-gutter-12 py-gutter-xs rounded bg-surface border border-border">
+            <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+            <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">System Connected</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs" aria-label="Window controls">
+            <button type="button" aria-label="Minimize window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">remove</span>
+            </button>
+            <button type="button" aria-label="Maximize window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">crop_square</span>
+            </button>
+            <button type="button" aria-label="Close window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-xl">
+        <!-- Section 1: Live Operational Telemetry -->
+        <section class="flex flex-col gap-gutter-md" aria-label="Live operational telemetry">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-title text-section-title text-text-primary" data-design-text-token="section-title">Live Operational Telemetry</h2>
+              <p class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Runtime session metrics and hardware utilization</p>
+            </div>
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-12 py-gutter-xs rounded bg-surface-secondary text-on-surface-secondary border border-border hover:bg-hover font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base text-text-secondary" aria-hidden="true">refresh</span>
+              <span data-design-text-token="label-md">Refresh Telemetry</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-12 gap-gutter-md">
+            <!-- Telemetry Table / Readouts -->
+            <div class="col-span-12 xl:col-span-7 rounded-lg bg-surface border border-border p-gutter-md">
+              <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-xl divide-y divide-border sm:divide-y-0">
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Total Monitoring Duration</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">142h 18m</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Total Incidents</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">28</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Manual SOS Incidents</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">4</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">AI-Generated Incidents</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">24</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Operator-Marked False Alarms</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">3</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Current / Avg Camera FPS</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">29.8 / 29.5</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Current / Avg Inference FPS</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">28.4 / 27.9</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Average Inference Latency</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">18.2 ms</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">CPU Utilization</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">34.2%</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Application RAM Usage</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">1,420 MB</dd>
+                </div>
+                <div class="py-gutter-sm sm:col-span-2 flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Compute Device / GPU</dt>
+                  <dd class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">NVIDIA RTX 4060 (CUDA 12.4)</dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- Monochrome FPS & Latency Chart -->
+            <div class="col-span-12 xl:col-span-5 rounded-lg bg-surface border border-border p-gutter-md flex flex-col justify-between gap-gutter-12">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Inference FPS vs Latency (60m)</span>
+                <div class="flex items-center gap-gutter-12">
+                  <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">— FPS</span>
+                  <span class="font-mono text-mono-sm text-text-secondary" data-design-text-token="mono-sm">-- ms</span>
+                </div>
+              </div>
+              <svg viewBox="0 0 420 180" class="w-full h-48 bg-background rounded border border-border" role="img" aria-label="Monochrome inference FPS and latency chart">
+                <line x1="0" y1="45" x2="420" y2="45" stroke="#343638" stroke-width="1"></line>
+                <line x1="0" y1="90" x2="420" y2="90" stroke="#343638" stroke-width="1"></line>
+                <line x1="0" y1="135" x2="420" y2="135" stroke="#343638" stroke-width="1"></line>
+                <polyline fill="none" stroke="#F2F2F2" stroke-width="1.75" points="16,52 66,48 116,54 166,46 216,49 266,44 316,47 366,45 404,46"></polyline>
+                <polyline fill="none" stroke="#A1A1A1" stroke-width="1.25" stroke-dasharray="4 3" points="16,128 66,132 116,124 166,130 216,127 266,134 316,129 366,131 404,128"></polyline>
+              </svg>
+              <div class="flex items-center justify-between font-mono text-mono-sm text-text-secondary tabular-nums">
+                <span data-design-text-token="mono-sm">05:27</span>
+                <span data-design-text-token="mono-sm">05:47</span>
+                <span data-design-text-token="mono-sm">06:07</span>
+                <span data-design-text-token="mono-sm">06:27</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Offline Dataset Evaluation (Strictly Separated) -->
+        <section class="flex flex-col gap-gutter-md pt-gutter-md border-t border-border" aria-label="Offline dataset evaluation">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-12">
+            <div>
+              <h2 class="font-title text-section-title text-text-primary" data-design-text-token="section-title">Offline Dataset Evaluation</h2>
+              <p class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Benchmark metrics from held-out validation splits</p>
+            </div>
+            <label class="sr-only" for="eval-run-select">Select Evaluation Run</label>
+            <select id="eval-run-select" class="rounded bg-input text-on-input border border-border px-gutter-12 py-gutter-xs font-mono text-mono-sm focus:outline-none focus:border-accent-white focus-visible:ring-1 focus-visible:ring-accent-white">
+              <option>EVAL-2026-114 · saferide_sfh_v2.4.onnx</option>
+              <option>EVAL-2026-109 · saferide_sfh_v2.3.onnx</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-12 gap-gutter-md">
+            <!-- Evaluation Metrics -->
+            <div class="col-span-12 xl:col-span-7 rounded-lg bg-surface border border-border p-gutter-md">
+              <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-xl">
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Run ID</dt>
+                  <dd class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">EVAL-2026-114</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Model</dt>
+                  <dd class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">saferide_sfh_v2.4.onnx</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Architecture</dt>
+                  <dd class="font-body text-body-md text-text-primary" data-design-text-token="body-md">TCN-LSTM Hybrid</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Dataset / Split</dt>
+                  <dd class="font-mono text-mono-sm text-text-secondary" data-design-text-token="mono-sm">corpus_v2.4 / test (15%)</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Samples</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">2,223</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Accuracy</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">98.5%</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Precision</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">98.1%</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Recall</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">98.7%</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">F1 Score</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">0.984</dd>
+                </div>
+                <div class="py-gutter-sm border-b border-border flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">False Positives / Negatives</dt>
+                  <dd class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">14 FP / 10 FN</dd>
+                </div>
+                <div class="py-gutter-sm flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">False Alarms per Hour</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">0.08 / hr</dd>
+                </div>
+                <div class="py-gutter-sm flex items-center justify-between">
+                  <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Alert Latency</dt>
+                  <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">410 ms</dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- Confusion Matrix -->
+            <div class="col-span-12 xl:col-span-5 rounded-lg bg-surface border border-border p-gutter-md flex flex-col gap-gutter-12">
+              <div class="flex items-center justify-between">
+                <h3 class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Confusion Matrix (Predicted vs Actual)</h3>
+                <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">n = 2,223</span>
+              </div>
+              <table class="w-full text-center border-collapse border border-border">
+                <thead>
+                  <tr class="bg-sidebar border-b border-border">
+                    <th scope="col" class="py-gutter-sm px-gutter-sm font-caption text-caption text-text-secondary border-r border-border"><span data-design-text-token="caption">Actual \ Pred</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-sm font-caption text-caption text-text-secondary border-r border-border"><span data-design-text-token="caption">Signal</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-sm font-caption text-caption text-text-secondary border-r border-border"><span data-design-text-token="caption">Neutral</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-sm font-caption text-caption text-text-secondary"><span data-design-text-token="caption">Partial</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border font-mono text-mono-sm tabular-nums">
+                  <tr>
+                    <th scope="row" class="py-gutter-12 px-gutter-sm bg-sidebar font-caption text-caption text-text-secondary border-r border-border text-left"><span data-design-text-token="caption">Signal</span></th>
+                    <td class="py-gutter-12 px-gutter-sm bg-selected text-text-primary border-r border-border"><span data-design-text-token="mono-sm">731</span></td>
+                    <td class="py-gutter-12 px-gutter-sm bg-background text-text-secondary border-r border-border"><span data-design-text-token="mono-sm">6</span></td>
+                    <td class="py-gutter-12 px-gutter-sm bg-background text-text-secondary"><span data-design-text-token="mono-sm">4</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-gutter-12 px-gutter-sm bg-sidebar font-caption text-caption text-text-secondary border-r border-border text-left"><span data-design-text-token="caption">Neutral</span></th>
+                    <td class="py-gutter-12 px-gutter-sm bg-background text-text-secondary border-r border-border"><span data-design-text-token="mono-sm">5</span></td>
+                    <td class="py-gutter-12 px-gutter-sm bg-selected text-text-primary border-r border-border"><span data-design-text-token="mono-sm">1,084</span></td>
+                    <td class="py-gutter-12 px-gutter-sm bg-background text-text-secondary"><span data-design-text-token="mono-sm">9</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-gutter-12 px-gutter-sm bg-sidebar font-caption text-caption text-text-secondary border-r border-border text-left"><span data-design-text-token="caption">Partial</span></th>
+                    <td class="py-gutter-12 px-gutter-sm bg-background text-text-secondary border-r border-border"><span data-design-text-token="mono-sm">9</span></td>
+                    <td class="py-gutter-12 px-gutter-sm bg-background text-text-secondary border-r border-border"><span data-design-text-token="mono-sm">8</span></td>
+                    <td class="py-gutter-12 px-gutter-sm bg-selected text-text-primary"><span data-design-text-token="mono-sm">367</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

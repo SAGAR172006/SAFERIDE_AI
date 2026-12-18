@@ -1,0 +1,498 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Monitoring — SafeRide AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#101112',
+        'on-background': '#F2F2F2',
+        'sidebar': '#141516',
+        'on-sidebar': '#F2F2F2',
+        'surface': '#191A1C',
+        'on-surface': '#F2F2F2',
+        'surface-secondary': '#222426',
+        'on-surface-secondary': '#F2F2F2',
+        'input': '#202224',
+        'on-input': '#F2F2F2',
+        'primary': '#222426',
+        'on-primary': '#F2F2F2',
+        'text-primary': '#F2F2F2',
+        'text-secondary': '#A1A1A1',
+        'text-muted': '#707478',
+        'border': '#343638',
+        'hover': '#2B2D30',
+        'on-hover': '#F2F2F2',
+        'selected': '#303337',
+        'on-selected': '#F2F2F2',
+        'accent-white': '#F2F2F2',
+        'success': '#35B779',
+        'on-success': '#101112',
+        'warning': '#E5A83B',
+        'on-warning': '#101112',
+        'emergency': '#E05252',
+        'on-emergency': '#101112',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'lg': '8px',
+        'xl': '10px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-12': '12px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'telemetry': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'micro': ['"Inter"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'app-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'page-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'section-title': ['15px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'telemetry-lg': ['20px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'telemetry-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'micro': ['12px', { lineHeight: '14px', letterSpacing: '0.02em', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-transition': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-text-primary font-body antialiased">
+  <div class="min-h-[1024px] flex bg-background text-text-primary" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Fixed-width Sidebar -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-sidebar border-r border-border flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Brand Header -->
+        <div class="h-14 px-gutter-md flex items-center gap-gutter-12 border-b border-border">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-text-primary shrink-0" aria-hidden="true">
+            <path d="M12 3L4 6.5V12C4 16.9 7.4 21.3 12 22.5C16.6 21.3 20 16.9 20 12V6.5L12 3Z"></path>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+          <span class="font-title text-app-title text-text-primary tracking-tight" data-design-text-token="app-title">SafeRide AI</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav class="py-gutter-md px-gutter-sm flex flex-col gap-gutter-xs" aria-label="Main navigation">
+          <a href="../live-monitoring/LiveMonitoring.html" aria-current="page" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded bg-selected text-on-selected border-l-2 border-accent-white transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg text-text-primary" aria-hidden="true">videocam</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Live Monitoring</span>
+          </a>
+          <a href="../incident-history/IncidentHistory.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">history</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Incident History</span>
+          </a>
+          <a href="../dataset-training/DatasetTraining.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">model_training</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Dataset Training</span>
+          </a>
+          <a href="../analytics/Analytics.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">analytics</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Analytics</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Version & Mode -->
+      <div class="p-gutter-md border-t border-border flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Mode</span>
+          <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">Active Guard</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Build</span>
+          <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">v2.4.1-ent</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-14 px-gutter-xl bg-sidebar border-b border-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-gutter-12">
+          <h1 class="font-title text-page-title text-text-primary" data-design-text-token="page-title">Live Monitoring</h1>
+          <span class="text-border" aria-hidden="true">/</span>
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Unit 04 · Transit Control</span>
+        </div>
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex items-center gap-gutter-sm px-gutter-12 py-gutter-xs rounded bg-surface border border-border">
+            <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+            <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">System Connected</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs" aria-label="Window controls">
+            <button type="button" aria-label="Minimize window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">remove</span>
+            </button>
+            <button type="button" aria-label="Maximize window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">crop_square</span>
+            </button>
+            <button type="button" aria-label="Close window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Grid -->
+      <main class="flex-1 p-gutter-lg grid grid-cols-12 gap-gutter-md items-start">
+        <!-- Left Priority Column (8 cols): Camera Monitoring + Active Person Tracking -->
+        <div class="col-span-12 xl:col-span-8 flex flex-col gap-gutter-md">
+          <!-- A. Camera Monitoring Area -->
+          <section class="rounded-lg bg-surface border border-border overflow-hidden flex flex-col" aria-label="Camera monitoring area">
+            <!-- Camera Header -->
+            <div class="px-gutter-md py-gutter-12 border-b border-border flex flex-wrap items-center justify-between gap-gutter-12">
+              <div class="flex items-center gap-gutter-12">
+                <span id="cam-status-dot" class="w-2 h-2 rounded-sm bg-warning shrink-0" aria-hidden="true"></span>
+                <span id="cam-status-label" class="font-title text-section-title text-text-primary" data-design-text-token="section-title">Camera Stopped</span>
+                <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">1920x1080 · 30 FPS</span>
+              </div>
+
+              <div class="flex items-center gap-gutter-sm">
+                <label class="sr-only" for="camera-select">Select Camera</label>
+                <select id="camera-select" class="rounded bg-input text-on-input border border-border px-gutter-12 py-gutter-xs font-label text-label-md focus:outline-none focus:border-accent-white focus-visible:ring-1 focus-visible:ring-accent-white">
+                  <option value="cam-01">CAM-01 · Cabin Front</option>
+                  <option value="cam-02">CAM-02 · Rear Passenger</option>
+                  <option value="cam-03">CAM-03 · Entry Door</option>
+                </select>
+                <button id="btn-fullscreen" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle fullscreen" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-secondary text-text-secondary border border-border hover:bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-white transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-base" aria-hidden="true">fullscreen</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Camera Preview Canvas (Visual Priority) -->
+            <div id="camera-viewport" class="relative bg-background aspect-video w-full flex items-center justify-center border-b border-border">
+              <div id="camera-stopped-state" class="flex flex-col items-center gap-gutter-12 text-center px-gutter-lg">
+                <span class="material-symbols-outlined text-3xl text-text-secondary" aria-hidden="true">videocam_off</span>
+                <p class="font-body text-body-md text-text-secondary" data-design-text-token="body-md">Camera monitoring stopped.</p>
+              </div>
+              <div id="camera-active-state" hidden class="w-full h-full flex flex-col justify-between p-gutter-md">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-text-primary bg-surface border border-border px-gutter-sm py-gutter-xs rounded-sm tabular-nums" data-design-text-token="mono-sm">REC · CAM-01 · LIVE STREAM</span>
+                  <span class="font-mono text-mono-sm text-success bg-surface border border-border px-gutter-sm py-gutter-xs rounded-sm tabular-nums" data-design-text-token="mono-sm">29.8 FPS · 14.2 ms</span>
+                </div>
+                <div class="flex items-center justify-center">
+                  <div class="border border-border rounded px-gutter-md py-gutter-sm bg-surface text-center">
+                    <p class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">Pipeline Active — Inference Running</p>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-text-secondary" data-design-text-token="mono-sm">Overlays: Hands, People, Pose</span>
+                  <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">2026-12-18 06:27:14 UTC</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Camera Controls & Overlays Bar -->
+            <div class="px-gutter-md py-gutter-12 bg-surface flex flex-wrap items-center justify-between gap-gutter-12">
+              <!-- Transport Controls -->
+              <div class="flex items-center gap-gutter-sm">
+                <button id="btn-start-cam" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-12 py-gutter-sm rounded bg-surface-secondary text-on-surface-secondary border border-border hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-white transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-base text-success" aria-hidden="true">play_arrow</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Start Camera</span>
+                </button>
+                <button id="btn-pause-cam" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-12 py-gutter-sm rounded bg-surface text-on-surface border border-border hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-white transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-base text-text-secondary" aria-hidden="true">pause</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Pause</span>
+                </button>
+                <button id="btn-stop-cam" data-component-id="button-secondary-stop" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-12 py-gutter-sm rounded bg-surface text-on-surface border border-border hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-white transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-base text-text-secondary" aria-hidden="true">stop</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Stop</span>
+                </button>
+              </div>
+
+              <!-- Overlay Toggles -->
+              <div class="flex items-center gap-gutter-sm" role="group" aria-label="Detection overlays">
+                <button type="button" aria-pressed="true" class="overlay-toggle px-gutter-12 py-gutter-xs rounded bg-selected text-on-selected border border-border font-label text-label-md hover:bg-hover transition-colors duration-state-change">
+                  <span data-design-text-token="label-md">Hands</span>
+                </button>
+                <button type="button" aria-pressed="true" class="overlay-toggle px-gutter-12 py-gutter-xs rounded bg-selected text-on-selected border border-border font-label text-label-md hover:bg-hover transition-colors duration-state-change">
+                  <span data-design-text-token="label-md">People</span>
+                </button>
+                <button type="button" aria-pressed="true" class="overlay-toggle px-gutter-12 py-gutter-xs rounded bg-selected text-on-selected border border-border font-label text-label-md hover:bg-hover transition-colors duration-state-change">
+                  <span data-design-text-token="label-md">Pose</span>
+                </button>
+                <button type="button" aria-pressed="false" class="overlay-toggle px-gutter-12 py-gutter-xs rounded bg-surface text-text-secondary border border-border font-label text-label-md hover:bg-hover transition-colors duration-state-change">
+                  <span data-design-text-token="label-md">Mirror</span>
+                </button>
+              </div>
+
+              <!-- Manual SOS -->
+              <button id="btn-manual-sos" data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-emergency text-on-emergency border border-emergency hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-white transition-opacity duration-state-change">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">emergency</span>
+                <span class="font-label text-label-md" data-design-text-token="label-md">Manual SOS</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- D. Active Person Tracking -->
+          <section class="rounded-lg bg-surface border border-border overflow-hidden" aria-label="Active person tracking">
+            <header class="px-gutter-md py-gutter-12 border-b border-border flex items-center justify-between">
+              <div class="flex items-center gap-gutter-sm">
+                <h2 class="font-title text-section-title text-text-primary" data-design-text-token="section-title">Active Person Tracking</h2>
+                <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Session-only identifiers</span>
+              </div>
+              <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">3 Tracked</span>
+            </header>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-sidebar">
+                    <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Track ID</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Zone</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Pose State</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Hands</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Confidence</span></th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Status</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr class="hover:bg-hover transition-colors duration-state-change">
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">TRK-001</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-secondary"><span data-design-text-token="body-md">Row 1 · Left</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-primary"><span data-design-text-token="body-md">Seated</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">2</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">0.96</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-label text-label-md text-text-primary">
+                      <span class="inline-flex items-center gap-gutter-sm" data-design-text-token="label-md">
+                        <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+                        <span>Nominal</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-hover transition-colors duration-state-change">
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">TRK-002</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-secondary"><span data-design-text-token="body-md">Row 2 · Right</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-primary"><span data-design-text-token="body-md">Seated</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">1</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">0.91</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-label text-label-md text-text-primary">
+                      <span class="inline-flex items-center gap-gutter-sm" data-design-text-token="label-md">
+                        <span class="w-2 h-2 rounded-sm bg-warning shrink-0" aria-hidden="true"></span>
+                        <span>Stage 1 Hold</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-hover transition-colors duration-state-change">
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">TRK-003</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-secondary"><span data-design-text-token="body-md">Aisle · Center</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-primary"><span data-design-text-token="body-md">Standing</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">0</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">0.88</span></td>
+                    <td class="py-gutter-sm px-gutter-md font-label text-label-md text-text-primary">
+                      <span class="inline-flex items-center gap-gutter-sm" data-design-text-token="label-md">
+                        <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+                        <span>Nominal</span>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Telemetry Column (4 cols): Live Gesture Detection + System & Tracking Health -->
+        <div class="col-span-12 xl:col-span-4 flex flex-col gap-gutter-md">
+          <!-- B. Live Gesture Detection -->
+          <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface border border-border p-gutter-md flex flex-col gap-gutter-md" aria-label="Live gesture detection">
+            <header class="flex items-center justify-between border-b border-border pb-gutter-12">
+              <h2 class="font-title text-section-title text-text-primary" data-design-text-token="section-title">Live Gesture Detection</h2>
+              <span class="inline-flex items-center gap-gutter-sm font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">
+                <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+                <span>Monitoring</span>
+              </span>
+            </header>
+
+            <div class="flex flex-col gap-gutter-12">
+              <div class="flex items-center justify-between">
+                <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Detection Status</span>
+                <span class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Idle — Scanning Frames</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Recognition Engine</span>
+                <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">MediaPipe + TCN-LSTM</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Trained Model</span>
+                <span class="font-mono text-mono-sm text-text-secondary" data-design-text-token="mono-sm">saferide_sfh_v2.4.onnx</span>
+              </div>
+            </div>
+
+            <!-- Signal-for-Help Sequence Progress -->
+            <div class="pt-gutter-12 border-t border-border flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Signal-for-Help Sequence</span>
+                <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">Stage 1 / 3 (33%)</span>
+              </div>
+              <!-- Clean horizontal progress bar -->
+              <div class="w-full h-2 rounded-sm bg-input overflow-hidden border border-border" role="progressbar" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100" aria-label="Signal for help sequence progress">
+                <div class="h-full bg-accent-white w-1/3"></div>
+              </div>
+              <!-- Three-stage indicator -->
+              <div class="grid grid-cols-3 gap-gutter-xs pt-gutter-xs">
+                <div class="rounded-sm bg-selected border border-border px-gutter-sm py-gutter-xs">
+                  <span class="block font-micro text-micro text-text-primary" data-design-text-token="micro">1. Open Palm</span>
+                </div>
+                <div class="rounded-sm bg-input border border-border px-gutter-sm py-gutter-xs">
+                  <span class="block font-micro text-micro text-text-secondary" data-design-text-token="micro">2. Thumb Tuck</span>
+                </div>
+                <div class="rounded-sm bg-input border border-border px-gutter-sm py-gutter-xs">
+                  <span class="block font-micro text-micro text-text-secondary" data-design-text-token="micro">3. Fingers Close</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- C. System & Tracking Health -->
+          <section data-component-id="card-elevated-health" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface border border-border p-gutter-md flex flex-col gap-gutter-12" aria-label="System and tracking health">
+            <header class="flex items-center justify-between border-b border-border pb-gutter-12">
+              <h2 class="font-title text-section-title text-text-primary" data-design-text-token="section-title">System &amp; Tracking Health</h2>
+              <span class="font-mono text-mono-sm text-text-secondary" data-design-text-token="mono-sm">Telemetry</span>
+            </header>
+
+            <dl class="divide-y divide-border">
+              <div class="py-gutter-sm flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Monitoring Status</dt>
+                <dd class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Standby</dd>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Detected Hands</dt>
+                <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">3 / 4</dd>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Tracking Quality</dt>
+                <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">96.4%</dd>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Camera FPS</dt>
+                <dd class="font-telemetry text-telemetry-md text-text-primary tabular-nums" data-design-text-token="telemetry-md">29.8 FPS</dd>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Inference FPS</dt>
+                <dd class="font-telemetry text-telemetry-md text-text-primary tabular-nums" data-design-text-token="telemetry-md">28.4 FPS</dd>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Active Incidents</dt>
+                <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">0</dd>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Tracked People</dt>
+                <dd class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">3</dd>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Tracker &amp; Pose Status</dt>
+                <dd class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">YOLO11n + Pose OK</dd>
+              </div>
+              <div class="pt-gutter-sm flex flex-col gap-gutter-xs">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Processing Latency</dt>
+                <dd class="grid grid-cols-3 gap-gutter-sm pt-gutter-xs">
+                  <div class="rounded-sm bg-input border border-border px-gutter-sm py-gutter-xs">
+                    <span class="block font-micro text-micro text-text-secondary" data-design-text-token="micro">Detection</span>
+                    <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">8.4 ms</span>
+                  </div>
+                  <div class="rounded-sm bg-input border border-border px-gutter-sm py-gutter-xs">
+                    <span class="block font-micro text-micro text-text-secondary" data-design-text-token="micro">Hand</span>
+                    <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">6.1 ms</span>
+                  </div>
+                  <div class="rounded-sm bg-input border border-border px-gutter-sm py-gutter-xs">
+                    <span class="block font-micro text-micro text-text-secondary" data-design-text-token="micro">Pose</span>
+                    <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">9.2 ms</span>
+                  </div>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const stoppedEl = document.getElementById('camera-stopped-state');
+      const activeEl = document.getElementById('camera-active-state');
+      const statusDot = document.getElementById('cam-status-dot');
+      const statusLabel = document.getElementById('cam-status-label');
+
+      document.getElementById('btn-start-cam')?.addEventListener('click', () => {
+        stoppedEl.hidden = true;
+        activeEl.hidden = false;
+        statusDot.className = 'w-2 h-2 rounded-sm bg-success shrink-0';
+        statusLabel.textContent = 'Camera Active';
+      });
+
+      document.getElementById('btn-pause-cam')?.addEventListener('click', () => {
+        statusDot.className = 'w-2 h-2 rounded-sm bg-warning shrink-0';
+        statusLabel.textContent = 'Camera Paused';
+      });
+
+      document.getElementById('btn-stop-cam')?.addEventListener('click', () => {
+        stoppedEl.hidden = false;
+        activeEl.hidden = true;
+        statusDot.className = 'w-2 h-2 rounded-sm bg-warning shrink-0';
+        statusLabel.textContent = 'Camera Stopped';
+      });
+
+      document.querySelectorAll('.overlay-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pressed = btn.getAttribute('aria-pressed') === 'true';
+          btn.setAttribute('aria-pressed', String(!pressed));
+          if (!pressed) {
+            btn.classList.remove('bg-surface', 'text-text-secondary');
+            btn.classList.add('bg-selected', 'text-on-selected');
+          } else {
+            btn.classList.remove('bg-selected', 'text-on-selected');
+            btn.classList.add('bg-surface', 'text-text-secondary');
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

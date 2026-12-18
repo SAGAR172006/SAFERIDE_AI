@@ -1,0 +1,638 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evidence Management — SafeRide AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#101112',
+        'on-background': '#F2F2F2',
+        'sidebar': '#141516',
+        'on-sidebar': '#F2F2F2',
+        'surface': '#191A1C',
+        'on-surface': '#F2F2F2',
+        'surface-secondary': '#222426',
+        'on-surface-secondary': '#F2F2F2',
+        'input': '#202224',
+        'on-input': '#F2F2F2',
+        'primary': '#222426',
+        'on-primary': '#F2F2F2',
+        'text-primary': '#F2F2F2',
+        'text-secondary': '#A1A1A1',
+        'text-muted': '#707478',
+        'border': '#343638',
+        'hover': '#2B2D30',
+        'on-hover': '#F2F2F2',
+        'selected': '#303337',
+        'on-selected': '#F2F2F2',
+        'accent-white': '#F2F2F2',
+        'success': '#35B779',
+        'on-success': '#101112',
+        'warning': '#E5A83B',
+        'on-warning': '#101112',
+        'emergency': '#E05252',
+        'on-emergency': '#101112',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'lg': '8px',
+        'xl': '10px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-12': '12px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'telemetry': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'micro': ['"Inter"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'app-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'page-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'section-title': ['15px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'telemetry-lg': ['20px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'telemetry-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'micro': ['12px', { lineHeight: '14px', letterSpacing: '0.02em', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-transition': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-text-primary font-body antialiased">
+  <div class="min-h-[1024px] flex bg-background text-text-primary" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Fixed-width Sidebar -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-sidebar border-r border-border flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-14 px-gutter-md flex items-center gap-gutter-12 border-b border-border">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-text-primary shrink-0" aria-hidden="true">
+            <path d="M12 3L4 6.5V12C4 16.9 7.4 21.3 12 22.5C16.6 21.3 20 16.9 20 12V6.5L12 3Z"></path>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+          <span class="font-title text-app-title text-text-primary tracking-tight" data-design-text-token="app-title">SafeRide AI</span>
+        </div>
+
+        <nav class="py-gutter-md px-gutter-sm flex flex-col gap-gutter-xs" aria-label="Main navigation">
+          <a href="../live-monitoring/LiveMonitoring.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">videocam</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Live Monitoring</span>
+          </a>
+          <a href="../incident-history/IncidentHistory.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">history</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Incident History</span>
+          </a>
+          <a href="../evidence/Evidence.html" aria-current="page" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded bg-selected text-on-selected border-l-2 border-accent-white transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg text-text-primary" aria-hidden="true">verified_user</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Evidence</span>
+          </a>
+          <a href="../analytics/Analytics.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">analytics</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Analytics</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Mode</span>
+          <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">Active Guard</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Build</span>
+          <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">v2.4.1-ent</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-14 px-gutter-xl bg-sidebar border-b border-border flex items-center justify-between shrink-0 gap-gutter-md">
+        <div class="flex items-center gap-gutter-12 min-w-0">
+          <h1 class="font-title text-page-title text-text-primary shrink-0" data-design-text-token="page-title">Evidence Management</h1>
+          <span class="text-border shrink-0" aria-hidden="true">/</span>
+          <span class="font-caption text-caption text-text-secondary truncate" data-design-text-token="caption">Captured Frames, SHA-256 Verification &amp; Incident Location</span>
+        </div>
+        <div class="flex items-center gap-gutter-12 shrink-0">
+          <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-surface border border-border">
+            <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+            <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">Gemini: Ready</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-surface border border-border">
+            <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+            <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">GPS: Available</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-surface border border-border">
+            <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+            <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">System: Nominal</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs pl-gutter-xs" aria-label="Window controls">
+            <button type="button" aria-label="Minimize window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">remove</span>
+            </button>
+            <button type="button" aria-label="Maximize window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">crop_square</span>
+            </button>
+            <button type="button" aria-label="Close window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Two-Column Evidence & Map Workspace -->
+      <main class="flex-1 p-gutter-md grid grid-cols-12 gap-gutter-md items-start">
+        <!-- LEFT SECTION: Evidence Archive (50% / 6 cols) -->
+        <section class="col-span-12 lg:col-span-6 flex flex-col gap-gutter-12" aria-label="Evidence Archive">
+          <!-- Compact Archive Toolbar -->
+          <div class="rounded-lg bg-surface border border-border p-gutter-12 flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-0">
+              <div class="relative flex items-center flex-1 min-w-44">
+                <span class="material-symbols-outlined text-base text-text-secondary absolute left-2.5 pointer-events-none" aria-hidden="true">search</span>
+                <input id="evd-search" type="search" placeholder="Incident ID, Camera, or Gesture..." aria-label="Search evidence" class="w-full rounded bg-input text-on-input border border-border pl-8 pr-gutter-sm py-gutter-xs font-body text-caption placeholder:text-text-secondary focus:outline-none focus:border-accent-white focus-visible:ring-1 focus-visible:ring-accent-white">
+              </div>
+              <label class="sr-only" for="evd-status-filter">Filter by status</label>
+              <select id="evd-status-filter" class="rounded bg-input text-on-input border border-border px-gutter-sm py-gutter-xs font-label text-caption focus:outline-none focus:border-accent-white focus-visible:ring-1 focus-visible:ring-accent-white">
+                <option value="all">All Statuses</option>
+                <option value="Detected">Detected</option>
+                <option value="Acknowledged">Acknowledged</option>
+                <option value="Resolved">Resolved</option>
+                <option value="False Alarm">False Alarm</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span id="evd-count" class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">4 records</span>
+              <button id="btn-refresh-evd" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface text-on-surface border border-border hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-white transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-sm text-text-secondary" aria-hidden="true">refresh</span>
+                <span class="font-label text-caption" data-design-text-token="caption">Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact 2-Column Evidence Gallery -->
+          <div id="evidence-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-12">
+            <!-- Tile 1 (Selected) -->
+            <article data-evd-id="EVD-0842" data-status="Detected" class="evd-tile rounded-lg bg-selected border border-accent-white overflow-hidden flex flex-col cursor-pointer transition-colors duration-state-change">
+              <button type="button" class="evd-thumb-btn relative w-full aspect-video bg-background border-b border-border overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-white" aria-label="Inspect frame EVD-0842">
+                <img src="images/image_1.png" alt="Captured frame for incident INC-2026-0842 on CAM-01" class="w-full h-full object-cover">
+              </button>
+              <div class="p-gutter-12 flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">INC-0842 · CAM-01</span>
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-caption text-text-primary" data-design-text-token="caption">
+                    <span class="w-2 h-2 rounded-sm bg-emergency shrink-0" aria-hidden="true"></span>
+                    <span>Detected</span>
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Signal for Help</span>
+                  <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">06:14:22</span>
+                </div>
+                <div class="pt-gutter-xs border-t border-border flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">37.7749, -122.4194</span>
+                  <span class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">SHA Verified</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Tile 2 -->
+            <article data-evd-id="EVD-0841" data-status="Acknowledged" class="evd-tile rounded-lg bg-surface border border-border hover:bg-hover overflow-hidden flex flex-col cursor-pointer transition-colors duration-state-change">
+              <button type="button" class="evd-thumb-btn relative w-full aspect-video bg-background border-b border-border overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-white" aria-label="Inspect frame EVD-0841">
+                <img src="images/image_2.png" alt="Captured frame for incident INC-2026-0841 on CAM-02" class="w-full h-full object-cover">
+              </button>
+              <div class="p-gutter-12 flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">INC-0841 · CAM-02</span>
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-caption text-text-primary" data-design-text-token="caption">
+                    <span class="w-2 h-2 rounded-sm bg-warning shrink-0" aria-hidden="true"></span>
+                    <span>Acknowledged</span>
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-md text-text-primary truncate" data-design-text-token="label-md">Thumb Tuck (Stage 2)</span>
+                  <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">05:49:08</span>
+                </div>
+                <div class="pt-gutter-xs border-t border-border flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">37.7812, -122.4110</span>
+                  <span class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">SHA Verified</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Tile 3 -->
+            <article data-evd-id="EVD-0840" data-status="Resolved" class="evd-tile rounded-lg bg-surface border border-border hover:bg-hover overflow-hidden flex flex-col cursor-pointer transition-colors duration-state-change">
+              <button type="button" class="evd-thumb-btn relative w-full aspect-video bg-background border-b border-border overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-white" aria-label="Inspect frame EVD-0840">
+                <img src="images/image_3.png" alt="Captured frame for incident INC-2026-0840 on CAM-03" class="w-full h-full object-cover">
+              </button>
+              <div class="p-gutter-12 flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">INC-0840 · CAM-03</span>
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-caption text-text-primary" data-design-text-token="caption">
+                    <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+                    <span>Resolved</span>
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Manual SOS Frame</span>
+                  <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">04:12:51</span>
+                </div>
+                <div class="pt-gutter-xs border-t border-border flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">37.7695, -122.4268</span>
+                  <span class="font-mono text-mono-sm text-warning" data-design-text-token="mono-sm">Not Verified</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Tile 4 (GPS Unavailable + Integrity Failed) -->
+            <article data-evd-id="EVD-0839" data-status="False Alarm" class="evd-tile rounded-lg bg-surface border border-border hover:bg-hover overflow-hidden flex flex-col cursor-pointer transition-colors duration-state-change">
+              <button type="button" class="evd-thumb-btn relative w-full aspect-video bg-background border-b border-border overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-white" aria-label="Inspect frame EVD-0839">
+                <img src="images/image_1.png" alt="Captured frame for incident INC-2026-0839 on CAM-01" class="w-full h-full object-cover">
+              </button>
+              <div class="p-gutter-12 flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">INC-0839 · CAM-01</span>
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-caption text-text-primary" data-design-text-token="caption">
+                    <span class="w-2 h-2 rounded-sm bg-text-secondary shrink-0" aria-hidden="true"></span>
+                    <span>False Alarm</span>
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Open Palm Hold</span>
+                  <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">02:38:15</span>
+                </div>
+                <div class="pt-gutter-xs border-t border-border flex items-center justify-between gap-gutter-sm">
+                  <span class="font-mono text-mono-sm text-text-secondary" data-design-text-token="mono-sm">GPS Unavailable</span>
+                  <span class="font-mono text-mono-sm text-emergency" data-design-text-token="mono-sm">SHA Failed</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Dedicated Evidence Inspection Panel -->
+          <section class="rounded-lg bg-surface border border-border p-gutter-md flex flex-col gap-gutter-12" aria-label="Evidence inspection panel">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-border pb-gutter-sm">
+              <div>
+                <h2 class="font-title text-section-title text-text-primary" data-design-text-token="section-title">Evidence Inspection</h2>
+                <p id="insp-full-id" class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">INC-2026-0842-EVD-9A4F</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <button id="btn-verify-sha" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-12 py-gutter-xs rounded bg-surface-secondary text-on-surface-secondary border border-border hover:bg-hover font-label text-caption transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-sm text-success" aria-hidden="true">verified</span>
+                  <span data-design-text-token="caption">Verify SHA-256</span>
+                </button>
+                <button id="btn-analyze-gemini" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-12 py-gutter-xs rounded bg-surface-secondary text-on-surface-secondary border border-border hover:bg-hover font-label text-caption transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-sm text-text-primary" aria-hidden="true">psychology</span>
+                  <span data-design-text-token="caption">Analyze Context (Gemini)</span>
+                </button>
+              </div>
+            </header>
+
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-gutter-xs">
+              <div class="py-gutter-xs border-b border-border flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Camera &amp; Engine</dt>
+                <dd id="insp-cam-engine" class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">CAM-01 · TCN-LSTM v2.4</dd>
+              </div>
+              <div class="py-gutter-xs border-b border-border flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Timestamp</dt>
+                <dd id="insp-timestamp" class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">2026-12-18 06:14:22 UTC</dd>
+              </div>
+              <div class="py-gutter-xs border-b border-border flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Gesture &amp; Status</dt>
+                <dd id="insp-gesture-status" class="font-label text-caption text-text-primary" data-design-text-token="caption">Signal for Help · Detected</dd>
+              </div>
+              <div class="py-gutter-xs border-b border-border flex items-center justify-between">
+                <dt class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Incident GPS</dt>
+                <dd id="insp-gps" class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">37.7749, -122.4194 (±4.2m)</dd>
+              </div>
+              <div class="py-gutter-xs sm:col-span-2 border-b border-border flex items-center justify-between gap-gutter-sm">
+                <dt class="font-caption text-caption text-text-secondary shrink-0" data-design-text-token="caption">SHA-256 Hash</dt>
+                <dd class="flex items-center gap-gutter-sm min-w-0">
+                  <span id="insp-hash" class="font-mono text-mono-sm text-text-primary truncate tabular-nums" data-design-text-token="mono-sm">9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</span>
+                  <button id="btn-copy-hash" type="button" aria-label="Copy SHA-256 hash" class="px-gutter-sm py-gutter-xs rounded bg-input border border-border font-mono text-mono-sm text-text-secondary hover:text-text-primary hover:bg-hover shrink-0">
+                    <span data-design-text-token="mono-sm">Copy</span>
+                  </button>
+                </dd>
+              </div>
+              <div class="py-gutter-xs sm:col-span-2 flex items-center justify-between gap-gutter-sm">
+                <dt class="font-caption text-caption text-text-secondary shrink-0" data-design-text-token="caption">Integrity &amp; Vault Ref</dt>
+                <dd id="insp-integrity-ref" class="font-mono text-mono-sm text-text-secondary truncate" data-design-text-token="mono-sm">Verified 06:14:23 UTC · vault://unit-04/evd_0842.jpg</dd>
+              </div>
+            </dl>
+
+            <!-- Gemini Context Analysis Output -->
+            <div id="gemini-panel" class="rounded bg-background border border-border p-gutter-12 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-caption text-text-primary" data-design-text-token="caption">Gemini Contextual Analysis</span>
+                <span id="gemini-state" class="font-mono text-mono-sm text-text-secondary" data-design-text-token="mono-sm">Idle — User trigger required</span>
+              </div>
+              <p id="gemini-output" class="font-body text-caption text-text-secondary" data-design-text-token="caption">
+                Click &#34;Analyze Context (Gemini)&#34; to run an explicit contextual review of the selected frame and sequence metadata.
+              </p>
+            </div>
+          </section>
+        </section>
+
+        <!-- RIGHT SECTION: Incident Location Map (50% / 6 cols) -->
+        <section class="col-span-12 lg:col-span-6 rounded-lg bg-surface border border-border overflow-hidden flex flex-col" aria-label="Incident location map">
+          <!-- Map Filters & Controls Bar -->
+          <div class="px-gutter-md py-gutter-12 border-b border-border flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs" role="group" aria-label="Map incident filter">
+              <button type="button" data-map-filter="all" class="map-filter-btn px-gutter-sm py-gutter-xs rounded bg-selected text-on-selected border border-border font-label text-caption">All</button>
+              <button type="button" data-map-filter="Detected" class="map-filter-btn px-gutter-sm py-gutter-xs rounded bg-surface text-text-secondary border border-border hover:bg-hover font-label text-caption">Active</button>
+              <button type="button" data-map-filter="Acknowledged" class="map-filter-btn px-gutter-sm py-gutter-xs rounded bg-surface text-text-secondary border border-border hover:bg-hover font-label text-caption">Acknowledged</button>
+              <button type="button" data-map-filter="Resolved" class="map-filter-btn px-gutter-sm py-gutter-xs rounded bg-surface text-text-secondary border border-border hover:bg-hover font-label text-caption">Resolved</button>
+            </div>
+
+            <div class="flex items-center gap-gutter-xs">
+              <button id="btn-refresh-gps" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-secondary text-on-surface-secondary border border-border hover:bg-hover font-label text-caption">
+                <span class="material-symbols-outlined text-sm text-text-secondary" aria-hidden="true">my_location</span>
+                <span data-design-text-token="caption">Refresh GPS</span>
+              </button>
+              <button id="btn-map-layer" type="button" class="px-gutter-sm py-gutter-xs rounded bg-surface text-text-secondary border border-border hover:bg-hover font-label text-caption">
+                <span data-design-text-token="caption">Map / Sat</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dark Neutral Map Viewport -->
+          <div class="relative bg-background h-96 lg:h-[520px] w-full overflow-hidden border-b border-border">
+            <!-- Neutral Monochrome Street / Transit Grid SVG -->
+            <svg viewBox="0 0 800 560" class="w-full h-full" aria-hidden="true">
+              <rect width="800" height="560" fill="#101112"></rect>
+              <!-- City blocks -->
+              <rect x="40" y="40" width="160" height="110" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <rect x="230" y="40" width="210" height="110" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <rect x="470" y="40" width="290" height="110" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <rect x="40" y="180" width="160" height="170" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <rect x="230" y="180" width="210" height="170" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <rect x="470" y="180" width="290" height="170" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <rect x="40" y="380" width="160" height="140" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <rect x="230" y="380" width="210" height="140" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <rect x="470" y="380" width="290" height="140" fill="#141516" stroke="#222426" stroke-width="1"></rect>
+              <!-- Transit corridors -->
+              <line x1="0" y1="165" x2="800" y2="165" stroke="#343638" stroke-width="2"></line>
+              <line x1="0" y1="365" x2="800" y2="365" stroke="#343638" stroke-width="2"></line>
+              <line x1="215" y1="0" x2="215" y2="560" stroke="#343638" stroke-width="2"></line>
+              <line x1="455" y1="0" x2="455" y2="560" stroke="#343638" stroke-width="2"></line>
+              <line x1="40" y1="520" x2="760" y2="120" stroke="#2B2D30" stroke-width="1.5" stroke-dasharray="6 4"></line>
+            </svg>
+
+            <!-- Plotted Incident Markers (only for valid GPS records) -->
+            <button type="button" data-evd-id="EVD-0842" data-status="Detected" aria-label="Marker EVD-0842" style="left: 42%; top: 44%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-sm bg-emergency border-2 border-accent-white flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-white"></button>
+            <button type="button" data-evd-id="EVD-0841" data-status="Acknowledged" aria-label="Marker EVD-0841" style="left: 64%; top: 30%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-sm bg-warning border border-background flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-white"></button>
+            <button type="button" data-evd-id="EVD-0840" data-status="Resolved" aria-label="Marker EVD-0840" style="left: 26%; top: 66%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-sm bg-success border border-background flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-white"></button>
+
+            <!-- Zoom & Reset Controls (Top Right of Map) -->
+            <div class="absolute top-3 right-3 flex flex-col gap-gutter-xs">
+              <button type="button" aria-label="Zoom in map" class="w-8 h-8 rounded bg-surface border border-border text-text-primary hover:bg-hover flex items-center justify-center font-mono text-mono-md">+</button>
+              <button type="button" aria-label="Zoom out map" class="w-8 h-8 rounded bg-surface border border-border text-text-primary hover:bg-hover flex items-center justify-center font-mono text-mono-md">-</button>
+              <button id="btn-reset-map" type="button" aria-label="Reset map view" class="w-8 h-8 rounded bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-hover flex items-center justify-center">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">restart_alt</span>
+              </button>
+            </div>
+
+            <!-- GPS Unavailable Notice (shown when selected record has no GPS) -->
+            <div id="map-no-gps-banner" hidden class="absolute bottom-3 left-3 right-3 rounded bg-surface border border-warning px-gutter-12 py-gutter-sm flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-base text-warning" aria-hidden="true">location_off</span>
+              <span class="font-caption text-caption text-text-primary" data-design-text-token="caption">GPS coordinates unavailable for the selected evidence record. No marker plotted.</span>
+            </div>
+
+            <!-- Compact Marker Popup -->
+            <div id="map-popup" class="absolute bottom-3 left-3 w-72 rounded-lg bg-surface border border-border p-gutter-12 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span id="popup-id" class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">INC-0842 · CAM-01</span>
+                <span id="popup-status" class="font-label text-caption text-text-primary" data-design-text-token="caption">Detected</span>
+              </div>
+              <span id="popup-gesture" class="font-label text-label-md text-text-primary" data-design-text-token="label-md">Signal for Help</span>
+              <span id="popup-coords" class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">37.7749, -122.4194 · 06:14:22</span>
+            </div>
+          </div>
+
+          <!-- Map Coordinate & Legend Footer -->
+          <div class="px-gutter-md py-gutter-12 bg-surface flex flex-wrap items-center justify-between gap-gutter-12">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <span class="inline-flex items-center gap-gutter-xs font-caption text-caption text-text-secondary" data-design-text-token="caption">
+                <span class="w-2.5 h-2.5 rounded-sm bg-emergency" aria-hidden="true"></span> Active
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs font-caption text-caption text-text-secondary" data-design-text-token="caption">
+                <span class="w-2.5 h-2.5 rounded-sm bg-warning" aria-hidden="true"></span> Acknowledged
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs font-caption text-caption text-text-secondary" data-design-text-token="caption">
+                <span class="w-2.5 h-2.5 rounded-sm bg-success" aria-hidden="true"></span> Resolved
+              </span>
+            </div>
+            <span id="map-center-readout" class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">Center: 37.7749, -122.4194 · Device GPS: Ready</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Evidence Image Viewer Modal -->
+  <div id="image-viewer-modal" hidden class="fixed inset-0 z-50 bg-background/95 flex flex-col justify-between p-gutter-lg" role="dialog" aria-modal="true" aria-label="Evidence image viewer">
+    <div class="flex items-center justify-between border-b border-border pb-gutter-12">
+      <div class="flex items-center gap-gutter-12">
+        <span id="viewer-title" class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">INC-0842 · CAM-01</span>
+        <span id="viewer-meta" class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Signal for Help · 2026-12-18 06:14:22 UTC</span>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <button id="viewer-prev" type="button" class="px-gutter-sm py-gutter-xs rounded bg-surface border border-border text-text-primary hover:bg-hover font-label text-caption">Previous</button>
+        <button id="viewer-next" type="button" class="px-gutter-sm py-gutter-xs rounded bg-surface border border-border text-text-primary hover:bg-hover font-label text-caption">Next</button>
+        <button id="viewer-close" type="button" aria-label="Close image viewer" class="w-8 h-8 rounded bg-surface border border-border text-text-primary hover:bg-hover flex items-center justify-center">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 flex items-center justify-center py-gutter-md overflow-hidden">
+      <img id="viewer-img" src="images/image_1.png" alt="Full-size evidence frame" class="max-h-full max-w-full object-contain rounded border border-border">
+    </div>
+  </div>
+
+  <script data-stitch-original-script="29978bd3c959dff3===../../images/evidence_frame_01.jpg|||203c10828af6f0c6===../../images/evidence_frame_02.jpg|||d1d8e99892b3e127===../../images/evidence_frame_03.jpg|||29978bd3c959dff3===../../images/evidence_frame_01.jpg">
+    (function () {
+      const records = {
+        'EVD-0842': {
+          fullId: 'INC-2026-0842-EVD-9A4F',
+          camEngine: 'CAM-01 · TCN-LSTM v2.4',
+          timestamp: '2026-12-18 06:14:22 UTC',
+          gestureStatus: 'Signal for Help · Detected',
+          gps: '37.7749, -122.4194 (±4.2m)',
+          coords: '37.7749, -122.4194',
+          hash: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+          integrityRef: 'Verified 06:14:23 UTC · vault://unit-04/evd_0842.jpg',
+          img: 'https://lh3.googleusercontent.com/aida/ALJJyrCxDaLvHZHUYR8E7sCx6bwWBROSq6jJGEGYehHKANybJI4sLaUucfbREF2PeE8-ZWJmki2VntkIOrkak8K4FUJ6vN2VkQD_2DN0iq3EL9-w5K3OKg92etmgas80a_jgKGi3O_-75l-gHoj46hbZRGygMfeBAoyuxK8d1s4CGJgH0Vgjmr-NAqc4WMKuJV6IxUHTc_Iy7fCrjWjD92jX0XjS5SAWpYnMpjMjLayLqevQDE5KJ6v2FZMSj_Ab',
+          shortLabel: 'INC-0842 · CAM-01',
+          status: 'Detected',
+          gesture: 'Signal for Help',
+          hasGps: true
+        },
+        'EVD-0841': {
+          fullId: 'INC-2026-0841-EVD-3C1B',
+          camEngine: 'CAM-02 · TCN-LSTM v2.4',
+          timestamp: '2026-12-18 05:49:08 UTC',
+          gestureStatus: 'Thumb Tuck (Stage 2) · Acknowledged',
+          gps: '37.7812, -122.4110 (±5.0m)',
+          coords: '37.7812, -122.4110',
+          hash: '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a',
+          integrityRef: 'Verified 05:49:09 UTC · vault://unit-04/evd_0841.jpg',
+          img: 'https://lh3.googleusercontent.com/aida/ALJJyrD6pJr1O3r5i8CQH0HCZmFrB7c_dnGV5S_0XRzG8JgcLy0meVYyP1VUSdL3ZNB4ZaaSedsRiQ8pV2HwT3suCJGYXLkNUU0RN_o6jfH-4So3mypLuIfP2uzZu-4KAhbeqBmis7dXhoiIQr9X6NhX1hLfI1wf8aEofOx-i2W18TcOzLOP76oy1_zRqcPYrxyYfLQC8yvDXWJUgGjSypb1QHAWSYToh_cRYtNSnEXQvdzRZdgpLPlG07-fjgv12Q',
+          shortLabel: 'INC-0841 · CAM-02',
+          status: 'Acknowledged',
+          gesture: 'Thumb Tuck (Stage 2)',
+          hasGps: true
+        },
+        'EVD-0840': {
+          fullId: 'INC-2026-0840-EVD-7E09',
+          camEngine: 'CAM-03 · Operator Console',
+          timestamp: '2026-12-18 04:12:51 UTC',
+          gestureStatus: 'Manual SOS Frame · Resolved',
+          gps: '37.7695, -122.4268 (±6.1m)',
+          coords: '37.7695, -122.4268',
+          hash: 'ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d',
+          integrityRef: 'Not Verified · vault://unit-04/evd_0840.jpg',
+          img: 'https://lh3.googleusercontent.com/aida/ALJJyrBJ-naEbkxt-S6GJ8XfGsFLJBLZl9Cw7JkZTIELzRg8gw6qyo7QbiYIJzImmmdBWKs9sr8OGH-JorXxo17Ps5ELpAOCnSSJUMEua_sdIzQ-WJK_1j7ScL49ikTBAKt0icOs5qd_DU9vkZWSzIrO-MHGJpnZTsLuRZeYcR8AcHAwhhaduXbLZQuLpSXisWQqHFjawCJZsjm_ax68uM2EEMTa3UfXKQX_cCiBdV5TIratp8sXQ7OjU5Kr99J99g',
+          shortLabel: 'INC-0840 · CAM-03',
+          status: 'Resolved',
+          gesture: 'Manual SOS Frame',
+          hasGps: true
+        },
+        'EVD-0839': {
+          fullId: 'INC-2026-0839-EVD-1D88',
+          camEngine: 'CAM-01 · MediaPipe Heuristic',
+          timestamp: '2026-12-18 02:38:15 UTC',
+          gestureStatus: 'Open Palm Hold · False Alarm',
+          gps: 'GPS Unavailable',
+          coords: 'Unavailable',
+          hash: 'e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683',
+          integrityRef: 'Verification Failed · vault://unit-04/evd_0839.jpg',
+          img: 'https://lh3.googleusercontent.com/aida/ALJJyrCxDaLvHZHUYR8E7sCx6bwWBROSq6jJGEGYehHKANybJI4sLaUucfbREF2PeE8-ZWJmki2VntkIOrkak8K4FUJ6vN2VkQD_2DN0iq3EL9-w5K3OKg92etmgas80a_jgKGi3O_-75l-gHoj46hbZRGygMfeBAoyuxK8d1s4CGJgH0Vgjmr-NAqc4WMKuJV6IxUHTc_Iy7fCrjWjD92jX0XjS5SAWpYnMpjMjLayLqevQDE5KJ6v2FZMSj_Ab',
+          shortLabel: 'INC-0839 · CAM-01',
+          status: 'False Alarm',
+          gesture: 'Open Palm Hold',
+          hasGps: false
+        }
+      };
+
+      const tiles = document.querySelectorAll('.evd-tile');
+      const markers = document.querySelectorAll('.map-marker');
+      const popup = document.getElementById('map-popup');
+      const noGpsBanner = document.getElementById('map-no-gps-banner');
+      let selectedId = 'EVD-0842';
+
+      function selectEvidence(id) {
+        const rec = records[id];
+        if (!rec) return;
+        selectedId = id;
+
+        tiles.forEach((t) => {
+          if (t.dataset.evdId === id) {
+            t.classList.remove('bg-surface', 'border-border');
+            t.classList.add('bg-selected', 'border-accent-white');
+          } else {
+            t.classList.remove('bg-selected', 'border-accent-white');
+            t.classList.add('bg-surface', 'border-border');
+          }
+        });
+
+        document.getElementById('insp-full-id').textContent = rec.fullId;
+        document.getElementById('insp-cam-engine').textContent = rec.camEngine;
+        document.getElementById('insp-timestamp').textContent = rec.timestamp;
+        document.getElementById('insp-gesture-status').textContent = rec.gestureStatus;
+        document.getElementById('insp-gps').textContent = rec.gps;
+        document.getElementById('insp-hash').textContent = rec.hash;
+        document.getElementById('insp-integrity-ref').textContent = rec.integrityRef;
+
+        if (rec.hasGps) {
+          popup.hidden = false;
+          noGpsBanner.hidden = true;
+          document.getElementById('popup-id').textContent = rec.shortLabel;
+          document.getElementById('popup-status').textContent = rec.status;
+          document.getElementById('popup-gesture').textContent = rec.gesture;
+          document.getElementById('popup-coords').textContent = `${rec.coords} · ${rec.timestamp.slice(11, 19)}`;
+          document.getElementById('map-center-readout').textContent = `Center: ${rec.coords} · Device GPS: Ready`;
+        } else {
+          popup.hidden = true;
+          noGpsBanner.hidden = false;
+        }
+      }
+
+      tiles.forEach((tile) => {
+        tile.addEventListener('click', () => selectEvidence(tile.dataset.evdId));
+      });
+
+      markers.forEach((marker) => {
+        marker.addEventListener('click', () => selectEvidence(marker.dataset.evdId));
+      });
+
+      // Image Viewer Modal
+      const modal = document.getElementById('image-viewer-modal');
+      document.querySelectorAll('.evd-thumb-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const tile = btn.closest('.evd-tile');
+          selectEvidence(tile.dataset.evdId);
+          const rec = records[selectedId];
+          document.getElementById('viewer-img').src = rec.img;
+          document.getElementById('viewer-title').textContent = rec.shortLabel;
+          document.getElementById('viewer-meta').textContent = `${rec.gesture} · ${rec.timestamp}`;
+          modal.hidden = false;
+        });
+      });
+
+      document.getElementById('viewer-close')?.addEventListener('click', () => {
+        modal.hidden = true;
+      });
+
+      // Explicit Gemini Analysis Trigger
+      document.getElementById('btn-analyze-gemini')?.addEventListener('click', () => {
+        document.getElementById('gemini-state').textContent = 'Analysis Complete';
+        document.getElementById('gemini-output').textContent =
+          `Frame ${selectedId}: Hand posture consistent with Stage 1/2 distress sequence; cabin lighting nominal, no occlusion detected.`;
+      });
+    })();
+  </script>
+
+
+</body></html>

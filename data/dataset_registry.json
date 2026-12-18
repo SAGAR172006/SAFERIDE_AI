@@ -1,0 +1,138 @@
+{
+  "schema_version": "1.0",
+  "notes": "Public benchmarks below do NOT contain Signal for Help except where explicitly marked. Verify licenses before commercial distribution.",
+  "datasets": [
+    {
+      "name": "Custom SafeRide AI Dataset",
+      "category": "emergency_and_negatives",
+      "contains_emergency_gestures": true,
+      "source_url": "local://data/collected",
+      "license": "Participant Consent (Local Academic Use)",
+      "available_classes": [
+        "signal_for_help",
+        "normal_open_palm",
+        "normal_closed_fist",
+        "normal_thumbs_up",
+        "normal_victory",
+        "normal_pointing",
+        "normal_casual_waving",
+        "normal_everyday_activity",
+        "incomplete_sfh_no_tuck",
+        "incomplete_sfh_aborted",
+        "repeated_waving"
+      ],
+      "sample_count": "User-collected (target provisional: 200 emergency, 300 normal, 100 incomplete)",
+      "download_status": "local_collection_ready",
+      "local_storage_location": "data/collected",
+      "purpose": "Primary training, validation, and participant-disjoint evaluation of Signal for Help and hard-negative rejection."
+    },
+    {
+      "name": "PoliTo SFH Dataset (Azimi et al., 2023)",
+      "category": "emergency",
+      "contains_emergency_gestures": true,
+      "source_url": "https://github.com/Polito-Reconfigurable-Computing/SFH",
+      "license": "Open-source academic (verify repo LICENSE)",
+      "available_classes": ["signal_for_help", "no_gesture"],
+      "sample_count": "200 videos",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/polito_sfh",
+      "purpose": "External out-of-distribution testing and positive SFH reference."
+    },
+    {
+      "name": "Kaggle SFH-Dataset (Umair Shafique)",
+      "category": "emergency",
+      "contains_emergency_gestures": true,
+      "source_url": "https://www.kaggle.com/datasets/umairshafique/sfh-dataset",
+      "license": "Check Kaggle dataset card",
+      "available_classes": ["sfh", "non_sfh"],
+      "sample_count": "64 videos (~7,123 frames)",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/kaggle_sfh",
+      "purpose": "Supplementary external Signal for Help evaluation."
+    },
+    {
+      "name": "HaGRID / HaGRIDv2",
+      "category": "normal_and_environment",
+      "contains_emergency_gestures": false,
+      "source_url": "https://github.com/hukenovs/hagrid",
+      "license": "CC BY-SA 4.0",
+      "available_classes": ["palm", "fist", "grip", "like", "dislike", "peace", "point", "stop", "ok", "no_gesture", "24 others"],
+      "sample_count": "1,000,000+ RGB images (Full v2); 500k 384p subset on Hugging Face",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/hagrid",
+      "purpose": "Static normal pose training and hard-negative mining (palm/fist/grip/like/peace/no_gesture) across lighting and skin tones."
+    },
+    {
+      "name": "IPN Hand",
+      "category": "normal_and_dynamic",
+      "contains_emergency_gestures": false,
+      "source_url": "https://github.com/GibranBenitez/IPN-hand",
+      "license": "CC BY 4.0",
+      "available_classes": ["D0X (non-gesture)", "pointing", "clicking", "throw_up/down/left/right", "open", "zoom"],
+      "sample_count": "4,000+ instances / 800,000+ RGB frames (50 subjects)",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/ipn_hand",
+      "purpose": "Continuous 30 FPS natural non-gesture hand movement (D0X) for false-alarms-per-hour testing."
+    },
+    {
+      "name": "20BN-Jester (Mirrors)",
+      "category": "dynamic_general",
+      "contains_emergency_gestures": false,
+      "source_url": "https://www.kaggle.com/datasets",
+      "license": "CC BY-NC-ND 4.0 (Non-Commercial, NoDerivatives)",
+      "available_classes": ["27 classes incl. Shaking Hand, Stop Sign, Thumb Up/Down, Doing other things, No gesture"],
+      "sample_count": "148,092 video clips (12 FPS, 100px height)",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/jester",
+      "purpose": "Optional transfer learning / waving & negative motion reference (academic only)."
+    },
+    {
+      "name": "EgoGesture",
+      "category": "dynamic_general",
+      "contains_emergency_gestures": false,
+      "source_url": "http://www.nlpr.ia.ac.cn/iva/yfzhang/datasets/egogesture.html",
+      "license": "Academic Research (NLPR CAS)",
+      "available_classes": ["83 static and dynamic egocentric gestures"],
+      "sample_count": "2,081 RGB-D videos / 24,161 samples",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/egogesture",
+      "purpose": "Dynamic motion-blur and continuous spotting reference."
+    },
+    {
+      "name": "NVGesture",
+      "category": "in_vehicle_environment",
+      "contains_emergency_gestures": false,
+      "source_url": "https://research.nvidia.com/publication/2016-06_online-detection-and-classification-dynamic-hand-gestures-recurrent-3d",
+      "license": "Academic / Non-Commercial",
+      "available_classes": ["25 dynamic car-simulator infotainment gestures"],
+      "sample_count": "1,532 multi-modal clips (20 subjects)",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/nvgesture",
+      "purpose": "In-vehicle dim/bright illumination negative testing."
+    },
+    {
+      "name": "SHREC'17 (DHG-14/28)",
+      "category": "dynamic_skeleton",
+      "contains_emergency_gestures": false,
+      "source_url": "http://www-rech.telecom-lille.fr/shrec2017-hand/",
+      "license": "Academic Research & Educational",
+      "available_classes": ["14 or 28 skeleton dynamic gestures (Grab, Pinch, Tap, Swipe, Roll, etc.)"],
+      "sample_count": "2,800 sequences (28 subjects, 22 depth joints)",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/shrec17",
+      "purpose": "Temporal skeleton architecture benchmarking."
+    },
+    {
+      "name": "Briareo",
+      "category": "in_vehicle_environment",
+      "contains_emergency_gestures": false,
+      "source_url": "https://aimagelab.ing.unimore.it/",
+      "license": "Academic Research",
+      "available_classes": ["12 automotive infotainment dynamic gestures"],
+      "sample_count": "40 subjects (RGB + Depth + IR + 3D joints)",
+      "download_status": "not_downloaded",
+      "local_storage_location": "data/external/briareo",
+      "purpose": "In-car camera geometry and negative motion validation."
+    }
+  ]
+}

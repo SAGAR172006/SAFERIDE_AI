@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incident History — SafeRide AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#101112',
+        'on-background': '#F2F2F2',
+        'sidebar': '#141516',
+        'on-sidebar': '#F2F2F2',
+        'surface': '#191A1C',
+        'on-surface': '#F2F2F2',
+        'surface-secondary': '#222426',
+        'on-surface-secondary': '#F2F2F2',
+        'input': '#202224',
+        'on-input': '#F2F2F2',
+        'primary': '#222426',
+        'on-primary': '#F2F2F2',
+        'text-primary': '#F2F2F2',
+        'text-secondary': '#A1A1A1',
+        'text-muted': '#707478',
+        'border': '#343638',
+        'hover': '#2B2D30',
+        'on-hover': '#F2F2F2',
+        'selected': '#303337',
+        'on-selected': '#F2F2F2',
+        'accent-white': '#F2F2F2',
+        'success': '#35B779',
+        'on-success': '#101112',
+        'warning': '#E5A83B',
+        'on-warning': '#101112',
+        'emergency': '#E05252',
+        'on-emergency': '#101112',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'lg': '8px',
+        'xl': '10px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-12': '12px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'telemetry': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'micro': ['"Inter"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'app-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'page-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'section-title': ['15px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'telemetry-lg': ['20px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'telemetry-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'micro': ['12px', { lineHeight: '14px', letterSpacing: '0.02em', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-transition': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-text-primary font-body antialiased">
+  <div class="min-h-[1024px] flex bg-background text-text-primary" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Fixed-width Sidebar -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-sidebar border-r border-border flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-14 px-gutter-md flex items-center gap-gutter-12 border-b border-border">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-text-primary shrink-0" aria-hidden="true">
+            <path d="M12 3L4 6.5V12C4 16.9 7.4 21.3 12 22.5C16.6 21.3 20 16.9 20 12V6.5L12 3Z"></path>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+          <span class="font-title text-app-title text-text-primary tracking-tight" data-design-text-token="app-title">SafeRide AI</span>
+        </div>
+
+        <nav class="py-gutter-md px-gutter-sm flex flex-col gap-gutter-xs" aria-label="Main navigation">
+          <a href="../live-monitoring/LiveMonitoring.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">videocam</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Live Monitoring</span>
+          </a>
+          <a href="../incident-history/IncidentHistory.html" aria-current="page" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded bg-selected text-on-selected border-l-2 border-accent-white transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg text-text-primary" aria-hidden="true">history</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Incident History</span>
+          </a>
+          <a href="../dataset-training/DatasetTraining.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">model_training</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Dataset Training</span>
+          </a>
+          <a href="../analytics/Analytics.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">analytics</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Analytics</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-12 px-gutter-12 py-gutter-sm rounded text-text-secondary hover:bg-hover hover:text-text-primary border-l-2 border-transparent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Mode</span>
+          <span class="font-mono text-mono-sm text-text-primary" data-design-text-token="mono-sm">Active Guard</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Build</span>
+          <span class="font-mono text-mono-sm text-text-secondary tabular-nums" data-design-text-token="mono-sm">v2.4.1-ent</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-14 px-gutter-xl bg-sidebar border-b border-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-gutter-12">
+          <h1 class="font-title text-page-title text-text-primary" data-design-text-token="page-title">Incident History</h1>
+          <span class="text-border" aria-hidden="true">/</span>
+          <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Audit Log &amp; Operator Triage</span>
+        </div>
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex items-center gap-gutter-sm px-gutter-12 py-gutter-xs rounded bg-surface border border-border">
+            <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+            <span class="font-mono text-mono-sm text-text-primary tabular-nums" data-design-text-token="mono-sm">System Connected</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs" aria-label="Window controls">
+            <button type="button" aria-label="Minimize window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">remove</span>
+            </button>
+            <button type="button" aria-label="Maximize window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">crop_square</span>
+            </button>
+            <button type="button" aria-label="Close window" class="w-7 h-7 inline-flex items-center justify-center rounded text-text-secondary hover:bg-hover hover:text-text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Filter & Export Toolbar -->
+        <section class="rounded-lg bg-surface border border-border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-12" aria-label="Incident filters">
+          <div class="flex flex-wrap items-center gap-gutter-12 flex-1">
+            <!-- Search Input -->
+            <div class="relative flex items-center w-72">
+              <span class="material-symbols-outlined text-base text-text-secondary absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+              <input id="incident-search" type="search" placeholder="Search ID, gesture, or engine..." aria-label="Search incidents" class="w-full rounded bg-input text-on-input border border-border pl-9 pr-gutter-12 py-gutter-sm font-body text-body-md placeholder:text-text-secondary focus:outline-none focus:border-accent-white focus:ring-1 focus:ring-accent-white">
+            </div>
+
+            <!-- Incident Type Filter -->
+            <label class="sr-only" for="filter-type">Incident Type</label>
+            <select id="filter-type" class="rounded bg-input text-on-input border border-border px-gutter-12 py-gutter-sm font-label text-label-md focus:outline-none focus:border-accent-white focus-visible:ring-1 focus-visible:ring-accent-white">
+              <option value="all">All Incident Types</option>
+              <option value="signal">Signal for Help</option>
+              <option value="sos">Manual SOS</option>
+            </select>
+
+            <!-- Date Range Filter -->
+            <label class="sr-only" for="filter-date">Date Range</label>
+            <select id="filter-date" class="rounded bg-input text-on-input border border-border px-gutter-12 py-gutter-sm font-label text-label-md focus:outline-none focus:border-accent-white focus-visible:ring-1 focus-visible:ring-accent-white">
+              <option value="24h">Last 24 Hours</option>
+              <option value="7d">Last 7 Days</option>
+              <option value="30d">Last 30 Days</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-12 py-gutter-sm rounded bg-surface text-on-surface border border-border hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-white transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base text-text-secondary" aria-hidden="true">refresh</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Refresh</span>
+            </button>
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-12 py-gutter-sm rounded bg-surface-secondary text-on-surface-secondary border border-border hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-white transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-base text-text-secondary" aria-hidden="true">download</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Export CSV</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Selected Incident Action Bar -->
+        <section class="rounded-lg bg-surface border border-border px-gutter-md py-gutter-12 flex flex-wrap items-center justify-between gap-gutter-12" aria-label="Selected incident actions">
+          <div class="flex items-center gap-gutter-12">
+            <span class="font-caption text-caption text-text-secondary" data-design-text-token="caption">Selected Record:</span>
+            <span id="selected-inc-id" class="font-mono text-mono-md text-text-primary tabular-nums" data-design-text-token="mono-md">INC-2026-0842</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="act-ack" type="button" class="px-gutter-12 py-gutter-xs rounded bg-surface-secondary text-on-surface-secondary border border-border hover:bg-hover font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Acknowledge</span>
+            </button>
+            <button id="act-resolve" type="button" class="px-gutter-12 py-gutter-xs rounded bg-surface-secondary text-success border border-success hover:bg-hover font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Resolve</span>
+            </button>
+            <button id="act-false" type="button" class="px-gutter-12 py-gutter-xs rounded bg-surface text-text-secondary border border-border hover:bg-hover hover:text-text-primary font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Mark False Alarm</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Incident Audit Log Table -->
+        <section data-component-id="table-selectable" data-component-type="table" data-component-variant="selectable" class="rounded-lg bg-surface border border-border overflow-hidden" aria-label="Incident audit log">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-sidebar">
+                  <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Incident ID</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Timestamp</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Detected Gesture</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Recognition Engine</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Alert Source</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Status</span></th>
+                  <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-md text-text-secondary"><span data-design-text-token="label-md">Metadata</span></th>
+                </tr>
+              </thead>
+              <tbody id="incident-tbody" class="divide-y divide-border">
+                <tr aria-selected="true" data-id="INC-2026-0842" class="bg-selected cursor-pointer transition-colors duration-state-change">
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">INC-2026-0842</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">2026-12-18 06:14:22</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-primary"><span data-design-text-token="body-md">Signal for Help (3-Stage)</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary"><span data-design-text-token="mono-sm">TCN-LSTM v2.4</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-secondary"><span data-design-text-token="body-md">AI Pipeline · CAM-01</span></td>
+                  <td class="status-cell py-gutter-sm px-gutter-md font-label text-label-md text-text-primary">
+                    <span class="inline-flex items-center gap-gutter-sm" data-design-text-token="label-md">
+                      <span class="w-2 h-2 rounded-sm bg-emergency shrink-0" aria-hidden="true"></span>
+                      <span>Active Alert</span>
+                    </span>
+                  </td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">conf=0.94 · TRK-002</span></td>
+                </tr>
+                <tr data-id="INC-2026-0841" class="hover:bg-hover cursor-pointer transition-colors duration-state-change">
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">INC-2026-0841</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">2026-12-18 05:49:08</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-primary"><span data-design-text-token="body-md">Manual SOS Trigger</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary"><span data-design-text-token="mono-sm">Operator Console</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-secondary"><span data-design-text-token="body-md">Manual SOS · Unit 04</span></td>
+                  <td class="status-cell py-gutter-sm px-gutter-md font-label text-label-md text-text-primary">
+                    <span class="inline-flex items-center gap-gutter-sm" data-design-text-token="label-md">
+                      <span class="w-2 h-2 rounded-sm bg-warning shrink-0" aria-hidden="true"></span>
+                      <span>Acknowledged</span>
+                    </span>
+                  </td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">op=usr_14 · CAM-02</span></td>
+                </tr>
+                <tr data-id="INC-2026-0840" class="hover:bg-hover cursor-pointer transition-colors duration-state-change">
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">INC-2026-0840</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">2026-12-18 04:12:51</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-primary"><span data-design-text-token="body-md">Signal for Help (3-Stage)</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary"><span data-design-text-token="mono-sm">TCN-LSTM v2.4</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-secondary"><span data-design-text-token="body-md">AI Pipeline · CAM-01</span></td>
+                  <td class="status-cell py-gutter-sm px-gutter-md font-label text-label-md text-text-primary">
+                    <span class="inline-flex items-center gap-gutter-sm" data-design-text-token="label-md">
+                      <span class="w-2 h-2 rounded-sm bg-success shrink-0" aria-hidden="true"></span>
+                      <span>Resolved</span>
+                    </span>
+                  </td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">conf=0.91 · TRK-001</span></td>
+                </tr>
+                <tr data-id="INC-2026-0839" class="hover:bg-hover cursor-pointer transition-colors duration-state-change">
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-primary tabular-nums"><span data-design-text-token="mono-sm">INC-2026-0839</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">2026-12-18 02:38:15</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-primary"><span data-design-text-token="body-md">Signal for Help (3-Stage)</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary"><span data-design-text-token="mono-sm">MediaPipe Heuristic</span></td>
+                  <td class="py-gutter-sm px-gutter-md font-body text-body-md text-text-secondary"><span data-design-text-token="body-md">AI Pipeline · CAM-03</span></td>
+                  <td class="status-cell py-gutter-sm px-gutter-md font-label text-label-md text-text-primary">
+                    <span class="inline-flex items-center gap-gutter-sm" data-design-text-token="label-md">
+                      <span class="w-2 h-2 rounded-sm bg-text-secondary shrink-0" aria-hidden="true"></span>
+                      <span>False Alarm</span>
+                    </span>
+                  </td>
+                  <td class="py-gutter-sm px-gutter-md font-mono text-mono-sm text-text-secondary tabular-nums"><span data-design-text-token="mono-sm">conf=0.76 · TRK-004</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tbody = document.getElementById('incident-tbody');
+      const selectedLabel = document.getElementById('selected-inc-id');
+
+      function getSelectedRow() {
+        return tbody.querySelector('tr[aria-selected="true"]');
+      }
+
+      tbody.querySelectorAll('tr').forEach((row) => {
+        row.addEventListener('click', () => {
+          tbody.querySelectorAll('tr').forEach((r) => {
+            r.removeAttribute('aria-selected');
+            r.classList.remove('bg-selected');
+            r.classList.add('hover:bg-hover');
+          });
+          row.setAttribute('aria-selected', 'true');
+          row.classList.add('bg-selected');
+          row.classList.remove('hover:bg-hover');
+          selectedLabel.textContent = row.dataset.id;
+        });
+      });
+
+      function setStatus(dotClass, label) {
+        const row = getSelectedRow();
+        if (!row) return;
+        const cell = row.querySelector('.status-cell');
+        cell.innerHTML = `<span class="inline-flex items-center gap-gutter-sm" data-design-text-token="label-md"><span class="w-2 h-2 rounded-sm ${dotClass} shrink-0" aria-hidden="true"></span><span>${label}</span></span>`;
+      }
+
+      document.getElementById('act-ack')?.addEventListener('click', () => setStatus('bg-warning', 'Acknowledged'));
+      document.getElementById('act-resolve')?.addEventListener('click', () => setStatus('bg-success', 'Resolved'));
+      document.getElementById('act-false')?.addEventListener('click', () => setStatus('bg-text-secondary', 'False Alarm'));
+    })();
+  </script>
+
+
+</body></html>
