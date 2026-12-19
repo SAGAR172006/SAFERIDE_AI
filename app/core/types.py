@@ -144,6 +144,46 @@ class PoseObservation:
     keypoint_scores: np.ndarray    # shape (17,)
     backend: str
     confidence: float
+    wholebody_xy: Optional[np.ndarray] = None       # shape (133, 2) normalized [0, 1]
+    wholebody_scores: Optional[np.ndarray] = None   # shape (133,)
+    face_binding_status: str = "unverified"         # "verified" | "unverified_or_occluded"
+    left_hand_tethered: bool = True
+    right_hand_tethered: bool = True
+
+
+@dataclass(slots=True)
+class FaceDistressSnapshot:
+    track_id: str
+    dominant_emotion: str = "Neutral"
+    emotion_probs: Dict[str, float] = field(default_factory=dict)
+    distress_score: float = 0.0
+    face_covered_candidate: bool = False
+    face_covered_reason: str = "none"  # "none" | "full_face_occluded" | "possible_back_turned"
+    face_covered_duration_sec: float = 0.0
+    face_binding_status: str = "unverified"
+    face_keypoint_conf: float = 0.0
+
+
+@dataclass(slots=True)
+class RestraintSnapshot:
+    track_id: str
+    hands_bound_candidate: bool = False
+    restraint_mode: str = "none"  # "none" | "front_or_side_bound" | "behind_back_bound"
+    restraint_duration_sec: float = 0.0
+    inter_wrist_norm_dist: Optional[float] = None
+
+
+@dataclass(slots=True)
+class CoercionRelation:
+    other_track_id: str
+    norm_torso_distance: float
+    approach_velocity: float
+    relative_position: str
+    facing_target: bool
+    physical_intrusion: bool
+    intrusion_duration_sec: float
+    lockstep_dragging: bool
+    dragging_duration_sec: float
 
 
 @dataclass(slots=True)
@@ -161,6 +201,9 @@ class PersonTrack:
     pose: Optional[PoseObservation] = None
     hands: List[TrackedHand] = field(default_factory=list)
     hand_states: List[HandGestureStateSnapshot] = field(default_factory=list)
+    face_distress: Optional[FaceDistressSnapshot] = None
+    restraint: Optional[RestraintSnapshot] = None
+    coercion_context: List[CoercionRelation] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -188,6 +231,8 @@ class MonitoringSnapshot:
     person_detector_ms: float = 0.0
     pose_ms: float = 0.0
     hand_ms: float = 0.0
+    surroundings_snapshot: Dict[str, Any] = field(default_factory=dict)
+    vlm_status: str = "Idle"
 
 
 @dataclass(slots=True)

@@ -85,11 +85,32 @@ class LocationService:
     Returns None when no valid fix is available (never invents coordinates).
     """
 
-    def __init__(self, static_test_fix: Optional[LocationFix] = None) -> None:
+    def __init__(
+        self,
+        static_test_fix: Optional[LocationFix] = None,
+        fixed_override_enabled: bool = False,
+        fixed_lat: Optional[float] = None,
+        fixed_lon: Optional[float] = None,
+    ) -> None:
         self._static_test_fix = static_test_fix
         self._cached_os_fix: Optional[LocationFix] = None
         self._lock = threading.Lock()
         self._fetching = False
+        self._fixed_override_enabled = False
+        self._fixed_lat: Optional[float] = None
+        self._fixed_lon: Optional[float] = None
+        self.configure_static_override(fixed_override_enabled, fixed_lat, fixed_lon)
+
+    def configure_static_override(
+        self,
+        enabled: bool,
+        lat: Optional[float],
+        lon: Optional[float],
+    ) -> None:
+        with self._lock:
+            self._fixed_override_enabled = bool(enabled)
+            self._fixed_lat = float(lat) if lat is not None else None
+            self._fixed_lon = float(lon) if lon is not None else None
 
     def set_manual_or_gnss_fix(
         self,
@@ -116,6 +137,22 @@ class LocationService:
 
     def get_current_location(self) -> Optional[LocationFix]:
         with self._lock:
+            if (
+                self._fixed_override_enabled
+                and self._fixed_lat is not None
+                and self._fixed_lon is not None
+                and math.isfinite(self._fixed_lat)
+                and math.isfinite(self._fixed_lon)
+                and -90.0 <= self._fixed_lat <= 90.0
+                and -180.0 <= self._fixed_lon <= 180.0
+            ):
+                return LocationFix(
+                    latitude=self._fixed_lat,
+                    longitude=self._fixed_lon,
+                    accuracy_m=5.0,
+                    source="Static Camera Override",
+                    timestamp=datetime.now().isoformat(timespec="seconds"),
+                )
             return self._static_test_fix or self._cached_os_fix
 
     def fetch_os_location(self, timeout_sec: float = 8.0) -> Optional[LocationFix]:

@@ -11,3 +11,7 @@ scipy>=1.11.0,<2.0.0
 ultralytics>=8.3.0,<8.4.0
 lap>=0.5.12,<1.0.0
 rtmlib>=0.0.13,<0.1.0
+emotiefflib>=1.1.0,<2.0.0
+huggingface_hub>=0.26.0,<1.0.0
+transformers>=4.46.0,<4.52.0
+accelerate>=1.0.0,<1.4.0

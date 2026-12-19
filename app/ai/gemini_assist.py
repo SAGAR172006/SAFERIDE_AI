@@ -16,18 +16,21 @@ from app.core.env_loader import load_dotenv_file
 logger = logging.getLogger(__name__)
 
 
+_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-latest")
+
+
 class GeminiVisionAssistant:
     """
     Opt-in Gemini REST client using user-supplied GEMINI_API_KEY (.env, env, or Settings).
     Real-time camera detection remains 100% local and never blocks on this service.
     """
 
-    def __init__(self, api_key: str = "", model: str = "gemini-2.5-flash") -> None:
+    def __init__(self, api_key: str = "", model: str = "gemini-3.5-flash-lite") -> None:
         load_dotenv_file()
         env_key = os.environ.get("GEMINI_API_KEY", "").strip()
         env_model = os.environ.get("GEMINI_MODEL", "").strip()
         self.api_key = api_key.strip() or env_key
-        self.model = model.strip() or env_model or "gemini-2.5-flash"
+        self.model = model.strip() or env_model or "gemini-3.5-flash-lite"
 
     @property
     def is_configured(self) -> bool:
@@ -44,10 +47,6 @@ class GeminiVisionAssistant:
             return {"ok": False, "error": f"Image not found: {image_path}"}
 
         b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:generateContent"
-        )
         payload = {
             "contents": [
                 {
@@ -59,21 +58,35 @@ class GeminiVisionAssistant:
             ],
             "generationConfig": {"response_mime_type": "application/json"},
         }
-        try:
-            resp = requests.post(
-                url,
-                params={"key": self.api_key},
-                json=payload,
-                timeout=timeout_sec,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = json.loads(text)
-            return {"ok": True, "data": parsed}
-        except Exception as exc:
-            logger.warning("Gemini API request failed: %s", exc)
-            return {"ok": False, "error": str(exc)}
+        headers = {"x-goog-api-key": self.api_key, "Content-Type": "application/json"}
+        candidates = [self.model] + [m for m in _FALLBACK_MODELS if m != self.model]
+
+        last_error = "Gemini API request failed"
+        for model_name in candidates:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            try:
+                resp = requests.post(url, headers=headers, json=payload, timeout=timeout_sec)
+                if resp.status_code == 404:
+                    try:
+                        last_error = resp.json().get("error", {}).get("message", f"404 Not Found ({model_name})")
+                    except Exception:
+                        last_error = f"404 Not Found ({model_name})"
+                    logger.info("Gemini model %s unavailable (404); trying fallback.", model_name)
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if text.startswith("```"):
+                    text = text.strip("`").removeprefix("json").strip()
+                parsed = json.loads(text)
+                self.model = model_name
+                return {"ok": True, "data": parsed, "model": model_name}
+            except Exception as exc:
+                last_error = str(exc)
+                logger.warning("Gemini API request failed (%s): %s", model_name, exc)
+                break
+
+        return {"ok": False, "error": last_error}
 
     def analyze_environment_and_situation(
         self,

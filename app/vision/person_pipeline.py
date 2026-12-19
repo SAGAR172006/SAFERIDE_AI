@@ -6,7 +6,7 @@ import logging
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -25,10 +25,12 @@ from app.core.types import (
     TrackedHand,
     TrackVisibilityState,
 )
+from app.vision.face_distress import FaceDistressAnalyzer
 from app.vision.multi_person_tracker import MultiPersonTracker, TrackerAlgorithm
 from app.vision.person_detector import PersonDetector
-from app.vision.pose_estimator import PoseBackend, PoseEstimator
+from app.vision.pose_estimator import PoseBackend, PoseEstimator, _bbox_iou, _shoulder_width, verify_anatomical_tethering
 from app.vision.preprocessing import FramePreprocessor, FrameQualityReport
+from app.vision.surroundings_analyzer import SurroundingsAnalyzer
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +58,7 @@ class PipelineStepOutput:
     hand_ms: float
     active_engine_label: str
     fallback_reason: Optional[str]
+    surroundings_snapshot: Dict[str, Any] = None  # type: ignore[assignment]
 
 
 class MultiPersonVisionPipeline:
@@ -80,6 +83,8 @@ class MultiPersonVisionPipeline:
         confidence_threshold: float = 0.85,
         multi_person_enabled: bool = True,
         fallback_fullframe_when_empty: bool = True,
+        face_distress_analyzer: Optional[FaceDistressAnalyzer] = None,
+        surroundings_analyzer: Optional[SurroundingsAnalyzer] = None,
     ) -> None:
         self.camera_id = camera_id
         self.hand_tracker = hand_tracker
@@ -94,6 +99,8 @@ class MultiPersonVisionPipeline:
         self.confidence_threshold = confidence_threshold
 
         self.preprocessor = FramePreprocessor()
+        self.face_distress_analyzer = face_distress_analyzer or FaceDistressAnalyzer(load_onnx_model=False)
+        self.surroundings_analyzer = surroundings_analyzer or SurroundingsAnalyzer()
         self.tracker = MultiPersonTracker(
             camera_id=camera_id,
             algorithm=tracker_algorithm,
@@ -238,6 +245,7 @@ class MultiPersonVisionPipeline:
         fallback_reason: Optional[str] = None
 
         if active_tracks:
+            observed_crops: Dict[str, Tuple[np.ndarray, Tuple[float, float, float, float]]] = {}
             for trk in active_tracks:
                 # CRITICAL SAFETY RULE: Predicted tracks during occlusion MUST NOT run observation/emergency inference
                 if trk.visibility_state != TrackVisibilityState.OBSERVED:
@@ -246,6 +254,7 @@ class MultiPersonVisionPipeline:
                 crop_bgr, crop_box = self._extract_padded_crop(proc_bgr, trk.bbox_xyxy, pad_ratio=0.18)
                 if crop_bgr.size == 0:
                     continue
+                observed_crops[trk.track_id] = (crop_bgr, crop_box)
 
                 # Optional whole-body pose on person crop
                 if self.pose_estimator is not None and self.pose_estimator.backend != PoseBackend.DISABLED:
@@ -253,7 +262,19 @@ class MultiPersonVisionPipeline:
                     trk.pose = self.pose_estimator.estimate_on_crop(crop_bgr, crop_box)
                     pose_ms += (time.perf_counter() - t_pose0) * 1000.0
 
-                # Cropped hand tracking + isolated per-person gesture FSM
+            # Enforce strict anatomical tethering across overlapping OBSERVED tracks
+            if self.pose_estimator is not None and self.pose_estimator.backend == PoseBackend.RTMW_WHOLEBODY:
+                verify_anatomical_tethering(active_tracks, iou_threshold=0.15)
+
+            for trk in active_tracks:
+                if trk.visibility_state != TrackVisibilityState.OBSERVED:
+                    continue
+                crop_entry = observed_crops.get(trk.track_id)
+                if crop_entry is None:
+                    continue
+                crop_bgr, crop_box = crop_entry
+
+                # Cropped hand tracking + wrist-tether gate + isolated per-person gesture FSM
                 t_h0 = time.perf_counter()
                 hand_input_bgr = self._resize_for_hand_tracker(crop_bgr, max_dim=720)
                 crop_dets = self.hand_tracker.detect(hand_input_bgr, timestamp)
@@ -261,6 +282,9 @@ class MultiPersonVisionPipeline:
                     self._map_hand_to_full_frame(d, crop_box, quality_rep.quality_factor)
                     for d in crop_dets
                 ]
+                if self.pose_estimator is not None and self.pose_estimator.backend == PoseBackend.RTMW_WHOLEBODY:
+                    mapped_dets = self._filter_hands_by_wrist_tether(trk, mapped_dets, active_tracks)
+
                 ctx = self._get_or_create_context(trk.track_id)
                 tracked_hands = ctx.id_tracker.update(mapped_dets, timestamp)
                 active_ids = set(ctx.id_tracker.active_track_ids)
@@ -277,6 +301,7 @@ class MultiPersonVisionPipeline:
 
                 trk.hands = tracked_hands
                 trk.hand_states = snaps
+                trk.face_distress = self.face_distress_analyzer.analyze_track(proc_bgr, trk, quality_rep, timestamp)
                 all_hands.extend(tracked_hands)
                 all_states.extend(snaps)
                 for s in snaps:
@@ -322,6 +347,9 @@ class MultiPersonVisionPipeline:
             primary_cls = GestureClassification.MONITORING
             primary_prog = 0
 
+        self.face_distress_analyzer.prune_stale({t.track_id for t in active_tracks})
+        surroundings_snapshot = self.surroundings_analyzer.analyze(active_tracks, timestamp)
+
         return PipelineStepOutput(
             camera_id=self.camera_id,
             quality_report=quality_rep,
@@ -337,4 +365,53 @@ class MultiPersonVisionPipeline:
             hand_ms=hand_ms,
             active_engine_label=engine_label,
             fallback_reason=fallback_reason,
+            surroundings_snapshot=surroundings_snapshot,
         )
+
+    @staticmethod
+    def _filter_hands_by_wrist_tether(
+        trk: PersonTrack,
+        dets: List[RawHandDetection],
+        all_tracks: List[PersonTrack],
+    ) -> List[RawHandDetection]:
+        """When RTMW wholebody is active and multiple tracks overlap, discard MediaPipe hands not tethered to trk."""
+        if not dets or trk.pose is None:
+            return dets
+        overlapping = [
+            other for other in all_tracks
+            if other.track_id != trk.track_id
+            and other.visibility_state == TrackVisibilityState.OBSERVED
+            and _bbox_iou(trk.bbox_xyxy, other.bbox_xyxy) > 0.15
+        ]
+        if not overlapping:
+            return dets
+
+        sw = _shoulder_width(trk.pose, trk.bbox_xyxy)
+        self_wrists: List[np.ndarray] = []
+        if trk.pose.left_hand_tethered and trk.pose.keypoint_scores[9] >= 0.15:
+            self_wrists.append(trk.pose.keypoints_xy[9])
+        if trk.pose.right_hand_tethered and trk.pose.keypoint_scores[10] >= 0.15:
+            self_wrists.append(trk.pose.keypoints_xy[10])
+        if not self_wrists:
+            return dets
+
+        other_wrists: List[np.ndarray] = []
+        for o in overlapping:
+            if o.pose is not None:
+                if o.pose.left_hand_tethered and o.pose.keypoint_scores[9] >= 0.15:
+                    other_wrists.append(o.pose.keypoints_xy[9])
+                if o.pose.right_hand_tethered and o.pose.keypoint_scores[10] >= 0.15:
+                    other_wrists.append(o.pose.keypoints_xy[10])
+
+        kept: List[RawHandDetection] = []
+        for d in dets:
+            w_xy = d.landmarks_norm[0, :2]
+            d_self = min(float(np.hypot(w_xy[0] - sw_xy[0], w_xy[1] - sw_xy[1])) for sw_xy in self_wrists)
+            d_other = (
+                min(float(np.hypot(w_xy[0] - ow_xy[0], w_xy[1] - ow_xy[1])) for ow_xy in other_wrists)
+                if other_wrists
+                else 999.0
+            )
+            if d_self <= 0.45 * sw and d_self <= d_other * 1.05:
+                kept.append(d)
+        return kept

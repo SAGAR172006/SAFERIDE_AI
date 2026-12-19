@@ -58,6 +58,10 @@ def test_mainwindow_constructs_evidence_tab_and_closes_cleanly(tmp_path: Path):
     win.evidence_page.refresh_tiles()
     win.evidence_page._on_tile_clicked(rec)
     assert "Pinned INC-20261218-114500-UITEST (CAM_01)" in win.evidence_page.map_status_lbl.text()
+    assert win.evidence_page.copy_sha_btn.isEnabled()
+    win.evidence_page._set_status_filter("Active")
+    assert len(win.evidence_page._records) == 1
+    win.evidence_page._set_status_filter("All")
     assert win.evidence_page._detail_dialog is not None
     assert win.evidence_page._detail_dialog.isVisible()
     win.evidence_page._detail_dialog.close()
@@ -76,6 +80,22 @@ def test_mainwindow_constructs_evidence_tab_and_closes_cleanly(tmp_path: Path):
     assert win.sidebar.isHidden()
     win.live_page.exit_fullscreen()
     assert not win.sidebar.isHidden()
+
+    # Verify Stage 2 "Did it work?" prompt and auto-No on incomplete drop / Yes click
+    win.live_page._handle_stage2_prompt(0)  # Reset before next Stage 2 entry
+    win.live_page._handle_stage2_prompt(2)
+    assert win.live_page._stage2_prompt_active is True
+    assert not win.live_page.stage2_prompt_box.isHidden()
+    win.live_page.stage2_yes_btn.click()
+    assert win.live_page._stage2_yes_count == 1
+    assert win.live_page._stage2_prompt_active is False
+
+    win.live_page._handle_stage2_prompt(0)  # Reset before next Stage 2 entry
+    win.live_page._handle_stage2_prompt(2)
+    assert win.live_page._stage2_prompt_active is True
+    win.live_page._handle_stage2_prompt(0)  # Dropped before Stage 3 without response -> No
+    assert win.live_page._stage2_no_count == 1
+    assert win.live_page._stage2_prompt_active is False
 
     win.close()
     app.processEvents()

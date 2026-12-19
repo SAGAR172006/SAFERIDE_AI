@@ -96,8 +96,22 @@ class VideoFeedWidget(QLabel):
                     p2 = (min(w - 1, int(x2 * w)), min(h - 1, int(y2 * h)))
                     if trk.visibility_state == TrackVisibilityState.OBSERVED:
                         p_color = (121, 183, 53)  # #35B779 Success Green (BGR)
+                        extra_tags = []
+                        if trk.restraint and trk.restraint.hands_bound_candidate:
+                            p_color = (82, 82, 224)
+                            extra_tags.append("BOUND")
+                        if trk.face_distress:
+                            if trk.face_distress.face_covered_candidate:
+                                p_color = (82, 82, 224)
+                                extra_tags.append("FACE_COV")
+                            elif trk.face_distress.distress_score >= 0.40:
+                                extra_tags.append(f"D:{trk.face_distress.distress_score:.2f}")
+                        if any(r.physical_intrusion or r.lockstep_dragging for r in trk.coercion_context):
+                            p_color = (59, 168, 229)
+                            extra_tags.append("COERCION")
                         cv2.rectangle(canvas, p1, p2, p_color, 2)
-                        tag = f"{trk.track_id} [OBS {trk.confidence:.2f}]"
+                        suffix = (" " + " ".join(extra_tags)) if extra_tags else ""
+                        tag = f"{trk.track_id} [OBS {trk.confidence:.2f}]{suffix}"
                     else:
                         p_color = (59, 168, 229)  # #E5A83B Warning Amber (BGR)
                         _draw_dashed_rect(canvas, p1, p2, p_color, 2)

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import List
 
 from PySide6.QtCore import QDate, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -154,9 +154,15 @@ class IncidentHistoryPage(QWidget):
         )
         self._current_rows = rows
         self.table.setRowCount(len(rows))
+        mono_font = QFont("IBM Plex Mono")
+        mono_font.setStyleHint(QFont.Monospace)
         for r_idx, inc in enumerate(rows):
-            self.table.setItem(r_idx, 0, QTableWidgetItem(inc.incident_id))
-            self.table.setItem(r_idx, 1, QTableWidgetItem(inc.timestamp))
+            id_item = QTableWidgetItem(inc.incident_id)
+            id_item.setFont(mono_font)
+            ts_item = QTableWidgetItem(inc.timestamp)
+            ts_item.setFont(mono_font)
+            self.table.setItem(r_idx, 0, id_item)
+            self.table.setItem(r_idx, 1, ts_item)
             self.table.setItem(r_idx, 2, QTableWidgetItem(inc.detected_gesture))
             self.table.setItem(r_idx, 3, QTableWidgetItem(inc.recognition_engine))
             self.table.setItem(r_idx, 4, QTableWidgetItem(inc.alert_source))

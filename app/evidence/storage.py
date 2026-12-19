@@ -192,21 +192,75 @@ class LocalEvidenceStore:
         ack_location: Optional[Dict[str, Any]] = None,
         ack_frame_bgr: Optional[np.ndarray] = None,
         camera_id: Optional[str] = None,
+        som_frame_bgr: Optional[np.ndarray] = None,
+        pre_event_frames_bgr: Optional[List[np.ndarray]] = None,
+        extra_manifest_fields: Optional[Dict[str, Any]] = None,
     ) -> None:
         """
-        Update incident manifest on acknowledgment (and optionally store ack snapshot separately
-        under snapshots/ without touching original/).
+        Update incident manifest on acknowledgment (and optionally store ack/som/pre-event
+        snapshots separately under snapshots/ without touching original/).
         """
         for manifest_path in self.evidence_dir.rglob(f"{incident_id}/manifest.json"):
             data = json.loads(manifest_path.read_text(encoding="utf-8"))
             data["acknowledged_at"] = acknowledged_at
             if ack_location is not None:
                 data["acknowledgment_location"] = ack_location
+            if extra_manifest_fields:
+                data.update(extra_manifest_fields)
+
+            cam_tag = camera_id or data.get("camera_id", "CAM")
+            snap_dir = manifest_path.parent / "snapshots"
+            ts_label = str((extra_manifest_fields or {}).get("timestamp_local") or acknowledged_at)
+            loc_status = str((extra_manifest_fields or {}).get("location_status") or ("available" if ack_location else "unavailable"))
+
             if ack_frame_bgr is not None and ack_frame_bgr.size > 0:
-                snap_dir = manifest_path.parent / "snapshots"
                 snap_dir.mkdir(parents=True, exist_ok=True)
-                snap_path = snap_dir / f"{incident_id}_{camera_id or data.get('camera_id', 'CAM')}_ack.jpg"
-                cv2.imwrite(str(snap_path), ack_frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, 90])
+                ack_annotated = burn_gps_timestamp_overlay(ack_frame_bgr, ts_label, ack_location, loc_status)
+                snap_path = snap_dir / f"{incident_id}_{cam_tag}_ack.jpg"
+                cv2.imwrite(str(snap_path), ack_annotated, [cv2.IMWRITE_JPEG_QUALITY, 90])
                 data["acknowledgment_snapshot"] = str(snap_path.relative_to(manifest_path.parent))
+                data["acknowledgment_snapshot_sha256"] = compute_sha256(snap_path)
+
+            if som_frame_bgr is not None and som_frame_bgr.size > 0:
+                snap_dir.mkdir(parents=True, exist_ok=True)
+                som_annotated = burn_gps_timestamp_overlay(som_frame_bgr, ts_label, ack_location, loc_status)
+                som_path = snap_dir / f"{incident_id}_{cam_tag}_som.jpg"
+                cv2.imwrite(str(som_path), som_annotated, [cv2.IMWRITE_JPEG_QUALITY, 90])
+                data["som_snapshot"] = str(som_path.relative_to(manifest_path.parent))
+                data["som_snapshot_sha256"] = compute_sha256(som_path)
+
+            if pre_event_frames_bgr:
+                snap_dir.mkdir(parents=True, exist_ok=True)
+                clip_path = snap_dir / f"{incident_id}_{cam_tag}_pre.avi"
+                h, w = pre_event_frames_bgr[0].shape[:2]
+                vw = cv2.VideoWriter(str(clip_path), cv2.VideoWriter_fourcc(*"MJPG"), 5.0, (w, h))
+                if vw.isOpened():
+                    for fr in pre_event_frames_bgr:
+                        if fr.shape[:2] == (h, w):
+                            vw.write(fr)
+                    vw.release()
+                    if clip_path.exists():
+                        data["pre_event_clip"] = str(clip_path.relative_to(manifest_path.parent))
+                        data["pre_event_clip_sha256"] = compute_sha256(clip_path)
+
             manifest_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
             break
+
+
+def burn_gps_timestamp_overlay(
+    frame_bgr: np.ndarray,
+    timestamp_label: str,
+    location: Optional[Dict[str, Any]],
+    location_status: str = "unavailable",
+) -> np.ndarray:
+    """Return a copy of frame_bgr with burned-in timestamp + GPS/unavailable banner (never mutates original)."""
+    canvas = frame_bgr.copy()
+    h, w = canvas.shape[:2]
+    if location and "latitude" in location and "longitude" in location:
+        gps_txt = f"GPS: {float(location['latitude']):.5f}, {float(location['longitude']):.5f} ({location.get('source', 'GPS')})"
+    else:
+        gps_txt = f"GPS: {location_status}"
+    banner = f"{timestamp_label} | {gps_txt}"
+    cv2.rectangle(canvas, (0, max(0, h - 28)), (w, h), (16, 17, 18), -1)
+    cv2.putText(canvas, banner, (8, max(18, h - 9)), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (240, 240, 240), 1, cv2.LINE_AA)
+    return canvas

@@ -117,7 +117,7 @@ class AnalyticsPage(QWidget):
         hdr.setObjectName("CardTitle")
         top_bar.addWidget(hdr)
         top_bar.addStretch(1)
-        refresh_btn = QPushButton("Refresh Analytics")
+        refresh_btn = QPushButton("Refresh Telemetry")
         refresh_btn.clicked.connect(self.refresh_all)
         top_bar.addWidget(refresh_btn)
         root.addLayout(top_bar)
@@ -202,7 +202,7 @@ class AnalyticsPage(QWidget):
         cm_card.setObjectName("Card")
         cm_lay = QVBoxLayout(cm_card)
         cm_lay.setContentsMargins(14, 12, 14, 12)
-        cm_title = QLabel("SELECTED RUN CONFUSION MATRIX")
+        cm_title = QLabel("CONFUSION MATRIX (PREDICTED VS ACTUAL)")
         cm_title.setObjectName("CardTitle")
         cm_lay.addWidget(cm_title)
         self.cm_table = QTableWidget(0, 0)
@@ -284,4 +284,7 @@ class AnalyticsPage(QWidget):
             for j in range(len(matrix[i])):
                 item = QTableWidgetItem(str(matrix[i][j]))
                 item.setTextAlignment(Qt.AlignCenter)
+                if i == j:
+                    item.setBackground(QColor("#222426"))
+                    item.setForeground(QColor("#F2F2F2"))
                 self.cm_table.setItem(i, j, item)

@@ -50,7 +50,7 @@ class AppConfig:
     yolo_model_path: str = "models/pretrained/yolo11n.pt"
     yolo_imgsz: int = 416
     person_conf_threshold: float = 0.30
-    pose_backend: str = "disabled"
+    pose_backend: str = "rtmw_wholebody"
     show_person_boxes: bool = True
     show_pose_skeleton: bool = True
     additional_camera_indices: List[int] = field(default_factory=list)
@@ -59,8 +59,29 @@ class AppConfig:
     continuous_capture_interval_sec: float = 2.0
     max_incoming_training_images: int = 500
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_auto_context_on_incident: bool = False
+    # Option A & Phase 2B Whole-Body / Restraint / VLM Auto-Ack
+    face_distress_enabled: bool = True
+    face_covered_duration_sec: float = 2.0
+    restraint_duration_sec: float = 2.5
+    kidnapping_incident_cooldown_sec: float = 60.0
+    location: Dict[str, Any] = field(
+        default_factory=lambda: {
+            "fixed_override_enabled": False,
+            "fixed_lat": None,
+            "fixed_lon": None,
+        }
+    )
+    vlm: Dict[str, Any] = field(
+        default_factory=lambda: {
+            "enabled": True,
+            "profile": "auto",
+            "timeout_sec": 15.0,
+            "dispatch_cooldown_sec": 12.0,
+            "fallback_duration_sec": 4.0,
+        }
+    )
 
     def validate(self) -> None:
         if self.camera_index < 0:
@@ -96,7 +117,7 @@ class AppConfig:
             raise ValueError("max_people_per_camera must be between 1 and 10")
         if self.tracker_algorithm not in {"ByteTrack", "BoT-SORT"}:
             raise ValueError(f"Unsupported tracker_algorithm: {self.tracker_algorithm}")
-        if self.pose_backend not in {"disabled", "rtmpose", "yolo_pose"}:
+        if self.pose_backend not in {"disabled", "rtmpose", "yolo_pose", "rtmw_wholebody"}:
             raise ValueError(f"Unsupported pose_backend: {self.pose_backend}")
         if self.yolo_imgsz not in {320, 416, 480, 640}:
             raise ValueError(f"Unsupported yolo_imgsz: {self.yolo_imgsz}")

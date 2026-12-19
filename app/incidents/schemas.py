@@ -17,6 +17,7 @@ class IncidentStatus(str, Enum):
 
 class AlertSource(str, Enum):
     AI_GESTURE = "AI Gesture"
+    AI_RESTRAINT_VLM = "AI Restraint / VLM"
     MANUAL_SOS = "Manual SOS"
 
 

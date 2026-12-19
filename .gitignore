@@ -22,11 +22,14 @@ configs/user_config.json
 !data/dataset_registry.json
 logs/
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 
 # Large model weights & checkpoints
 models/pretrained/*.task
+models/pretrained/**/*.onnx
 models/checkpoints/*.pt
 models/checkpoints/*.pth
 models/exported/*.onnx

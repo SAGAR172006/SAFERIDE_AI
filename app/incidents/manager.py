@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from app.core.event_bus import EventBus
@@ -38,13 +38,15 @@ class IncidentManager:
         self.repo = repo
         self.event_bus = event_bus
         self.cooldown_sec = cooldown_sec
+        self.restraint_cooldown_sec = 60.0
         self.sound_enabled = sound_enabled
         self._last_trigger_by_key: Dict[str, float] = {}
         self._lock = threading.Lock()
 
-    def configure(self, cooldown_sec: float, sound_enabled: bool) -> None:
+    def configure(self, cooldown_sec: float, sound_enabled: bool, restraint_cooldown_sec: float = 60.0) -> None:
         with self._lock:
             self.cooldown_sec = float(cooldown_sec)
+            self.restraint_cooldown_sec = max(5.0, float(restraint_cooldown_sec))
             self.sound_enabled = bool(sound_enabled)
 
     def trigger_ai_incident(
@@ -88,6 +90,79 @@ class IncidentManager:
             alert_source=AlertSource.MANUAL_SOS,
             metadata=meta,
         )
+
+    def trigger_restraint_auto_ack_incident(
+        self,
+        camera_id: str,
+        track_id: str,
+        vlm_verification: Dict[str, Any],
+        location_dict: Optional[Dict[str, Any]],
+        location_status: str,
+        recognition_engine: str = "Option A WholeBody + VLM",
+        monotonic_ts: Optional[float] = None,
+        cooldown_sec: Optional[float] = None,
+    ) -> Optional[Incident]:
+        """
+        Create and immediately auto-acknowledge a KIDNAPPING_RESTRAINT_SUSPECTED incident
+        with per-(camera_id, track_id) cooldown deduplication.
+        """
+        now_mono = monotonic_ts if monotonic_ts is not None else time.monotonic()
+        eff_cd = float(cooldown_sec) if cooldown_sec is not None else self.restraint_cooldown_sec
+        dedup_key = f"restraint:{camera_id}:{track_id}"
+        with self._lock:
+            last_ts = self._last_trigger_by_key.get(dedup_key)
+            if last_ts is not None and (now_mono - last_ts) < eff_cd:
+                return None
+            self._last_trigger_by_key[dedup_key] = now_mono
+
+        now_local = datetime.now()
+        now_utc = datetime.now(timezone.utc)
+        unix_ms = int(now_utc.timestamp() * 1000)
+
+        meta: Dict[str, Any] = {
+            "camera_id": camera_id,
+            "track_id": track_id,
+            "acknowledged_by": "AI_AUTO_VERIFIER",
+            "auto_acknowledged": True,
+            "timestamp_utc": now_utc.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            "timestamp_local": now_local.isoformat(timespec="seconds"),
+            "unix_epoch_ms": unix_ms,
+            "gps": location_dict,
+            "location_status": location_status,
+            "vlm_verification": vlm_verification,
+            "local_test_alert": True,
+        }
+        incident = Incident(
+            incident_id=make_incident_id(now_local),
+            timestamp=now_local.isoformat(timespec="seconds"),
+            detected_gesture="KIDNAPPING_RESTRAINT_SUSPECTED",
+            recognition_engine=recognition_engine,
+            alert_source=AlertSource.AI_RESTRAINT_VLM.value,
+            status=IncidentStatus.ACKNOWLEDGED.value,
+            metadata=meta,
+            acknowledged_at=now_local.isoformat(timespec="seconds"),
+            notes=str(vlm_verification.get("scene_summary") or "Auto-acknowledged by AI Verifier"),
+        )
+        self.repo.create(incident)
+        logger.warning(
+            "RESTRAINT INCIDENT AUTO-ACK | id=%s | cam=%s | track=%s | severity=%s",
+            incident.incident_id,
+            camera_id,
+            track_id,
+            vlm_verification.get("severity", "HIGH"),
+        )
+        if self.sound_enabled:
+            self._play_local_alert_tone()
+        if self.event_bus is not None:
+            self.event_bus.incident_created.emit(incident)
+            payload = Phase2AlertPayload.from_incident(incident)
+            if location_dict and "latitude" in location_dict and "longitude" in location_dict:
+                payload.gps_coordinates = {
+                    "latitude": float(location_dict["latitude"]),
+                    "longitude": float(location_dict["longitude"]),
+                }
+            self.event_bus.emit_phase2_event(payload.to_dict())
+        return incident
 
     def _create_and_dispatch(
         self,

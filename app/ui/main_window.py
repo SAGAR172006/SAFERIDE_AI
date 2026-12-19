@@ -114,10 +114,10 @@ class SafeRideMainWindow(QMainWindow):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # ── Left Sidebar (#141516) ──
+        # ── Left Sidebar (#141516, 240px per design system) ──
         self.sidebar = QFrame()
         self.sidebar.setObjectName("Sidebar")
-        self.sidebar.setFixedWidth(224)
+        self.sidebar.setFixedWidth(240)
         sb_lay = QVBoxLayout(self.sidebar)
         sb_lay.setContentsMargins(14, 18, 14, 14)
         sb_lay.setSpacing(6)
@@ -176,10 +176,10 @@ class SafeRideMainWindow(QMainWindow):
         right_col.setContentsMargins(0, 0, 0, 0)
         right_col.setSpacing(0)
 
-        # Monochrome Top Bar
+        # Monochrome Top Bar (52px per design system)
         self.top_bar = QFrame()
         self.top_bar.setObjectName("TopBar")
-        self.top_bar.setFixedHeight(50)
+        self.top_bar.setFixedHeight(52)
         tb_lay = QHBoxLayout(self.top_bar)
         tb_lay.setContentsMargins(18, 8, 18, 8)
         tb_lay.setSpacing(10)

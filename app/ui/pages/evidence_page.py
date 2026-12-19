@@ -12,6 +12,8 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
+    QApplication,
+    QButtonGroup,
     QComboBox,
     QDialog,
     QFrame,
@@ -81,13 +83,21 @@ LEAFLET_IDLE_HTML = """<!DOCTYPE html>
     var selfMarker = null;
     var selfCircle = null;
     var lastSelf = null;
+    var streetLayer = null;
+    var satLayer = null;
+    var currentLayerMode = 'map';
 
     if (typeof L !== 'undefined') {
       map = L.map('map', { zoomControl: true }).setView([20.0, 0.0], 2);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
-      }).addTo(map);
+      });
+      satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '&copy; Esri World Imagery'
+      });
+      streetLayer.addTo(map);
 
       if (typeof ResizeObserver !== 'undefined') {
         new ResizeObserver(function() {
@@ -98,6 +108,21 @@ LEAFLET_IDLE_HTML = """<!DOCTYPE html>
       document.getElementById('map').style.display = 'none';
       document.getElementById('offline-msg').style.display = 'block';
     }
+
+    window.setTileLayer = function(mode) {
+      if (!map || !streetLayer || !satLayer) return;
+      currentLayerMode = (mode === 'sat') ? 'sat' : 'map';
+      if (currentLayerMode === 'sat') {
+        if (map.hasLayer(streetLayer)) map.removeLayer(streetLayer);
+        if (!map.hasLayer(satLayer)) satLayer.addTo(map);
+      } else {
+        if (map.hasLayer(satLayer)) map.removeLayer(satLayer);
+        if (!map.hasLayer(streetLayer)) streetLayer.addTo(map);
+      }
+    };
+
+    window.zoomInMap = function() { if (map) map.zoomIn(); };
+    window.zoomOutMap = function() { if (map) map.zoomOut(); };
 
     function makeDivIcon(cls) {
       return L.divIcon({
@@ -273,20 +298,26 @@ class _EvidenceTileCard(QFrame):
 
 
 class _EvidenceDetailDialog(QDialog):
-    """Pop-up window displaying full captured frame, structured metadata, and zoomed Leaflet map."""
+    """Pop-up window displaying full captured frame, structured metadata, Prev/Next navigation, and zoomed Leaflet map."""
 
     def __init__(
         self,
-        record: EvidenceRecord,
+        records: List[EvidenceRecord],
+        current_index: int,
         self_fix: Optional[LocationFix],
         on_verify: Callable[[], None],
         on_gemini: Callable[[], None],
+        on_copy_sha: Callable[[EvidenceRecord], None],
+        on_select_record: Optional[Callable[[EvidenceRecord], None]] = None,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
-        self.record = record
+        self._records = records
+        self._index = max(0, min(current_index, len(records) - 1))
+        self.record = self._records[self._index]
         self._self_fix = self_fix
-        self.setWindowTitle(f"Evidence Detail — {record.incident_id} ({record.camera_id})")
+        self._on_select_record = on_select_record
+        self._map_ready = False
         self.resize(940, 560)
         self.setMinimumSize(780, 480)
         self.setStyleSheet("background-color: #101112; color: #F2F2F2;")
@@ -303,20 +334,11 @@ class _EvidenceDetailDialog(QDialog):
         img_frame.setObjectName("Card")
         img_lay = QVBoxLayout(img_frame)
         img_lay.setContentsMargins(8, 8, 8, 8)
-        img_lbl = QLabel()
-        img_lbl.setAlignment(Qt.AlignCenter)
-        img_lbl.setMinimumSize(380, 240)
-        img_lbl.setStyleSheet("background-color: #101112; border: 1px solid #26282A; border-radius: 4px;")
-        p = Path(record.image_path)
-        if p.exists():
-            pix = QPixmap(str(p))
-            if not pix.isNull():
-                img_lbl.setPixmap(pix.scaled(420, 260, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-            else:
-                img_lbl.setText("Image unreadable")
-        else:
-            img_lbl.setText("Evidence file missing")
-        img_lay.addWidget(img_lbl)
+        self.img_lbl = QLabel()
+        self.img_lbl.setAlignment(Qt.AlignCenter)
+        self.img_lbl.setMinimumSize(380, 240)
+        self.img_lbl.setStyleSheet("background-color: #101112; border: 1px solid #26282A; border-radius: 4px;")
+        img_lay.addWidget(self.img_lbl)
         left_col.addWidget(img_frame, stretch=1)
 
         meta_card = QFrame()
@@ -325,16 +347,9 @@ class _EvidenceDetailDialog(QDialog):
         ml.setContentsMargins(12, 10, 12, 10)
         ml.setSpacing(6)
 
-        loc_str = (
-            f"{record.latitude:.5f}, {record.longitude:.5f} "
-            f"({record.location_source or 'GNSS'}, ±{record.location_accuracy_m or '?'}m)"
-            if record.latitude is not None and record.longitude is not None
-            else "GPS unavailable"
-        )
         self.meta_lbl = QLabel()
         self.meta_lbl.setWordWrap(True)
         self.meta_lbl.setStyleSheet("color: #F2F2F2; font-size: 12px; line-height: 1.4; background: transparent;")
-        self.update_metadata_text(record, loc_str)
         ml.addWidget(self.meta_lbl)
 
         btn_row = QHBoxLayout()
@@ -342,16 +357,35 @@ class _EvidenceDetailDialog(QDialog):
         verify_btn.clicked.connect(on_verify)
         btn_row.addWidget(verify_btn)
 
+        copy_btn = QPushButton("Copy SHA")
+        copy_btn.clicked.connect(lambda: on_copy_sha(self.record))
+        btn_row.addWidget(copy_btn)
+
         gemini_btn = QPushButton("Analyze Context (Gemini)")
         gemini_btn.setObjectName("PrimaryBtn")
         gemini_btn.clicked.connect(on_gemini)
         btn_row.addWidget(gemini_btn)
-
         btn_row.addStretch(1)
+        ml.addLayout(btn_row)
+
+        nav_row = QHBoxLayout()
+        self.prev_btn = QPushButton("Previous")
+        self.prev_btn.clicked.connect(lambda: self._step(-1))
+        nav_row.addWidget(self.prev_btn)
+
+        self.next_btn = QPushButton("Next")
+        self.next_btn.clicked.connect(lambda: self._step(1))
+        nav_row.addWidget(self.next_btn)
+
+        self.pos_lbl = QLabel("")
+        self.pos_lbl.setStyleSheet("color: #A1A1A1; font-size: 12px; background: transparent;")
+        nav_row.addWidget(self.pos_lbl)
+        nav_row.addStretch(1)
+
         close_btn = QPushButton("Close")
         close_btn.clicked.connect(self.close)
-        btn_row.addWidget(close_btn)
-        ml.addLayout(btn_row)
+        nav_row.addWidget(close_btn)
+        ml.addLayout(nav_row)
 
         left_col.addWidget(meta_card)
         root.addLayout(left_col, stretch=5)
@@ -363,11 +397,9 @@ class _EvidenceDetailDialog(QDialog):
         rl.setContentsMargins(10, 10, 10, 10)
         rl.setSpacing(6)
 
-        map_hdr = QLabel(
-            f"LOCATION MAP — {record.camera_id} @ {record.timestamp}"
-        )
-        map_hdr.setObjectName("CardTitle")
-        rl.addWidget(map_hdr)
+        self.map_hdr = QLabel("")
+        self.map_hdr.setObjectName("CardTitle")
+        rl.addWidget(self.map_hdr)
 
         self.map_view = QWebEngineView()
         page = QWebEnginePage(self.map_view)
@@ -377,6 +409,40 @@ class _EvidenceDetailDialog(QDialog):
         self.map_view.setHtml(LEAFLET_IDLE_HTML, QUrl("https://saferide.local/"))
         rl.addWidget(self.map_view, stretch=1)
         root.addWidget(right_card, stretch=6)
+
+        self._render_current()
+
+    def _step(self, delta: int) -> None:
+        new_idx = self._index + delta
+        if 0 <= new_idx < len(self._records):
+            self._index = new_idx
+            self.record = self._records[self._index]
+            self._render_current()
+            if self._on_select_record is not None:
+                self._on_select_record(self.record)
+
+    def _render_current(self) -> None:
+        rec = self.record
+        self.setWindowTitle(f"Evidence Inspection — {rec.incident_id} ({rec.camera_id})")
+        self.map_hdr.setText(f"LOCATION MAP — {rec.camera_id} @ {rec.timestamp}")
+        self.prev_btn.setEnabled(self._index > 0)
+        self.next_btn.setEnabled(self._index < len(self._records) - 1)
+        self.pos_lbl.setText(f"{self._index + 1} / {len(self._records)}")
+
+        p = Path(rec.image_path)
+        self.img_lbl.clear()
+        if p.exists():
+            pix = QPixmap(str(p))
+            if not pix.isNull():
+                self.img_lbl.setPixmap(pix.scaled(420, 260, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            else:
+                self.img_lbl.setText("Image unreadable")
+        else:
+            self.img_lbl.setText("Evidence file missing")
+
+        self.update_metadata_text(rec)
+        if self._map_ready:
+            self._sync_map_pin()
 
     def update_metadata_text(self, record: EvidenceRecord, loc_str: Optional[str] = None) -> None:
         if loc_str is None:
@@ -397,8 +463,12 @@ class _EvidenceDetailDialog(QDialog):
         )
 
     def _on_map_loaded(self, ok: bool) -> None:
+        self._map_ready = ok
         if not ok:
             return
+        self._sync_map_pin()
+
+    def _sync_map_pin(self) -> None:
         if self._self_fix is not None:
             acc = float(self._self_fix.accuracy_m) if self._self_fix.accuracy_m is not None else 0.0
             self.map_view.page().runJavaScript(
@@ -447,6 +517,8 @@ class EvidencePage(QWidget):
         self._selected_record: Optional[EvidenceRecord] = None
         self._self_fix: Optional[LocationFix] = None
         self._map_loaded = False
+        self._sat_mode = False
+        self._status_filter = "All"
         self._pending_js: List[str] = []
         self._detail_dialog: Optional[_EvidenceDetailDialog] = None
         self._gemini_done.connect(self._on_gemini_done)
@@ -493,6 +565,21 @@ class EvidencePage(QWidget):
         filter_row.addWidget(ref_btn)
         left_lay.addLayout(filter_row)
 
+        # Status Filter Tabs: All | Active | Acknowledged | Resolved
+        status_row = QHBoxLayout()
+        status_row.setSpacing(6)
+        self._status_btn_group = QButtonGroup(self)
+        self._status_btn_group.setExclusive(True)
+        for idx, tab_name in enumerate(("All", "Active", "Acknowledged", "Resolved")):
+            tb = QPushButton(tab_name)
+            tb.setCheckable(True)
+            tb.setChecked(idx == 0)
+            tb.clicked.connect(lambda _checked=False, name=tab_name: self._set_status_filter(name))
+            self._status_btn_group.addButton(tb)
+            status_row.addWidget(tb)
+        status_row.addStretch(1)
+        left_lay.addLayout(status_row)
+
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.grid_container = QWidget()
@@ -522,6 +609,11 @@ class EvidencePage(QWidget):
         self.verify_btn.setEnabled(False)
         self.verify_btn.clicked.connect(self._verify_selected)
         btn_row.addWidget(self.verify_btn)
+
+        self.copy_sha_btn = QPushButton("Copy")
+        self.copy_sha_btn.setEnabled(False)
+        self.copy_sha_btn.clicked.connect(lambda: self._copy_sha256(self._selected_record))
+        btn_row.addWidget(self.copy_sha_btn)
 
         self.gemini_btn = QPushButton("Analyze Context (Gemini)")
         self.gemini_btn.setObjectName("PrimaryBtn")
@@ -555,6 +647,21 @@ class EvidencePage(QWidget):
         self.refresh_gps_btn = QPushButton("Refresh GPS")
         self.refresh_gps_btn.clicked.connect(self.refresh_location_requested.emit)
         map_hdr.addWidget(self.refresh_gps_btn)
+
+        self.map_sat_btn = QPushButton("Map / Sat")
+        self.map_sat_btn.setCheckable(True)
+        self.map_sat_btn.clicked.connect(self._toggle_map_layer)
+        map_hdr.addWidget(self.map_sat_btn)
+
+        zoom_in_btn = QPushButton("+")
+        zoom_in_btn.setFixedWidth(28)
+        zoom_in_btn.clicked.connect(lambda: self._run_map_js("if (window.zoomInMap) window.zoomInMap();"))
+        map_hdr.addWidget(zoom_in_btn)
+
+        zoom_out_btn = QPushButton("-")
+        zoom_out_btn.setFixedWidth(28)
+        zoom_out_btn.clicked.connect(lambda: self._run_map_js("if (window.zoomOutMap) window.zoomOutMap();"))
+        map_hdr.addWidget(zoom_out_btn)
 
         reset_map_btn = QPushButton("Reset Map")
         reset_map_btn.clicked.connect(self._reset_map)
@@ -646,6 +753,10 @@ class EvidencePage(QWidget):
             camera_filter=self.cam_filter.currentText(),
             search=self.search_input.text(),
         )
+        if self._status_filter == "Active":
+            records = [r for r in records if r.status == "Detected"]
+        elif self._status_filter in ("Acknowledged", "Resolved"):
+            records = [r for r in records if r.status == self._status_filter]
         self._records = records
 
         if not records:
@@ -667,9 +778,29 @@ class EvidencePage(QWidget):
             r, c = divmod(idx, cols)
             self.grid.addWidget(card, r, c, alignment=Qt.AlignTop | Qt.AlignLeft)
 
+    def _set_status_filter(self, status_name: str) -> None:
+        self._status_filter = status_name
+        self.refresh_tiles()
+
+    def _toggle_map_layer(self, checked: bool) -> None:
+        self._sat_mode = checked
+        mode = "sat" if checked else "map"
+        self.map_sat_btn.setText("Sat" if checked else "Map / Sat")
+        self._run_map_js(f"if (window.setTileLayer) window.setTileLayer('{mode}');")
+
+    def _copy_sha256(self, rec: Optional[EvidenceRecord]) -> None:
+        if rec is None:
+            return
+        cb = QApplication.clipboard()
+        if cb is not None:
+            cb.setText(rec.sha256)
+        self.copy_sha_btn.setText("Copied")
+
     def _on_tile_clicked(self, rec: EvidenceRecord, open_popup: bool = True) -> None:
         self._selected_record = rec
         self.verify_btn.setEnabled(True)
+        self.copy_sha_btn.setEnabled(True)
+        self.copy_sha_btn.setText("Copy")
         self.gemini_btn.setEnabled(True)
 
         loc_str = (
@@ -704,11 +835,18 @@ class EvidencePage(QWidget):
         if open_popup:
             if self._detail_dialog is not None:
                 self._detail_dialog.close()
+            cur_idx = next(
+                (i for i, r in enumerate(self._records) if r.evidence_id == rec.evidence_id),
+                0,
+            )
             self._detail_dialog = _EvidenceDetailDialog(
-                record=rec,
+                records=self._records or [rec],
+                current_index=cur_idx,
                 self_fix=self._self_fix,
                 on_verify=self._verify_selected,
                 on_gemini=self._analyze_with_gemini,
+                on_copy_sha=self._copy_sha256,
+                on_select_record=lambda r: self._on_tile_clicked(r, open_popup=False),
                 parent=self,
             )
             self._detail_dialog.show()

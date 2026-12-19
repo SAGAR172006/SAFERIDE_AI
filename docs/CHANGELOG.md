@@ -1,5 +1,12 @@
 # SafeRide AI — Changelog
 
+## [Stitch Monochrome Design Implementation (Phases 1–4)] — 2026-12-18
+- Created local rollback checkpoint (`git tag rollback-pre-design` + `_rollback/pre_design_snapshot.zip`).
+- **Phase 1:** Aligned `dark_theme.qss` and `SafeRideMainWindow` to `design/stitch_saferide_ai_monochrome_redesign/saferide_ai_design_system.md` (`240px` sidebar, `52px` top bar, `Inter` + `IBM Plex Mono` typography).
+- **Phase 2:** Upgraded `LiveMonitoringPage` *Active Person Tracking* to a 6-column table (`Track ID`, `Zone`, `Pose State`, `Hands`, `Confidence`, `Status`) and applied `IBM Plex Mono` formatting in `IncidentHistoryPage`.
+- **Phase 3:** Added `All / Active / Acknowledged / Resolved` status filter tabs, `Copy` SHA-256 button, `Map / Sat` tile layer toggle + `+` / `-` zoom controls, and `Previous` / `Next` navigation inside `_EvidenceDetailDialog`.
+- **Phase 4:** Aligned `AnalyticsPage` (`Refresh Telemetry`, `Confusion Matrix (Predicted vs Actual)` diagonal highlight) and `SettingsPage` (`Visualization, Alerts & Retention`, `Reset Defaults`, `Save Configuration`).
+
 ## [Monochrome UI Redesign, .env Gemini Support & Self-Location Map Fix] — 2026-12-18
 - Added gitignored `.env` + `.env.example` + zero-dependency `app/core/env_loader.py`, wired into `main.py`, `GeminiVisionAssistant`, and `SettingsPage` so `GEMINI_API_KEY` loads automatically on launch.
 - Fixed Leaflet/OpenStreetMap rendering inside `EvidencePage` (`QUrl("https://saferide.local/")` baseUrl, `SafeRideAI/1.0` HTTP User-Agent, `ResizeObserver` + `showEvent` `invalidateSize()`).

@@ -173,23 +173,28 @@ class SettingsPage(QWidget):
         mp_form.addRow("YOLO Input Resolution", self.yolo_imgsz_combo)
 
         self.pose_backend_combo = QComboBox()
+        self.pose_backend_combo.addItem("RTMW-m WholeBody 133-kpt (Option A)", "rtmw_wholebody")
         self.pose_backend_combo.addItem("Disabled (Fastest)", "disabled")
         self.pose_backend_combo.addItem("RTMPose (ONNX / rtmlib)", "rtmpose")
         self.pose_backend_combo.addItem("YOLO11n-Pose", "yolo_pose")
         mp_form.addRow("Whole-Body Pose Estimator", self.pose_backend_combo)
         root.addWidget(mp_card)
 
-        # 6. Visualization & Alerts
-        vis_card, vis_form = self._make_section_card("Visualization & Alerts")
+        # 6. Visualization, Alerts & Retention
+        vis_card, vis_form = self._make_section_card("Visualization, Alerts & Retention")
         self.landmarks_chk = QCheckBox("Enable Hand Landmark Visualization")
         vis_form.addRow("Landmark Overlay", self.landmarks_chk)
 
         self.sound_chk = QCheckBox("Enable Local Audible Demonstration Alert")
         vis_form.addRow("Alert Sound", self.sound_chk)
+
+        self.retention_spin = QSpinBox()
+        self.retention_spin.setRange(1, 3650)
+        vis_form.addRow("Incident Retention (days)", self.retention_spin)
         root.addWidget(vis_card)
 
-        # 7. Evidence Capture, .env Gemini API & Incident Management
-        ev_card, ev_form = self._make_section_card("Evidence Capture, Gemini (.env) & Incident Retention")
+        # 7. Evidence Capture & Gemini (.env)
+        ev_card, ev_form = self._make_section_card("Evidence Capture & Gemini (.env)")
         self.cont_capture_chk = QCheckBox("Save incoming training frame every 2s while camera is unpaused")
         ev_form.addRow("Continuous 2s Capture", self.cont_capture_chk)
 
@@ -206,20 +211,16 @@ class SettingsPage(QWidget):
         self.gemini_env_lbl.setObjectName("SecondaryText")
         gem_row.addWidget(self.gemini_env_lbl)
         ev_form.addRow("Gemini API Key (.env)", gem_row)
-
-        self.retention_spin = QSpinBox()
-        self.retention_spin.setRange(1, 3650)
-        ev_form.addRow("Incident Retention (days)", self.retention_spin)
         root.addWidget(ev_card)
 
         # Action & Privacy Bar
         btns = QHBoxLayout()
-        save_btn = QPushButton("Save & Apply Settings")
+        save_btn = QPushButton("Save Configuration")
         save_btn.setObjectName("PrimaryBtn")
         save_btn.clicked.connect(self._save)
         btns.addWidget(save_btn)
 
-        restore_btn = QPushButton("Restore Default Settings")
+        restore_btn = QPushButton("Reset Defaults")
         restore_btn.clicked.connect(self._restore_defaults)
         btns.addWidget(restore_btn)
 

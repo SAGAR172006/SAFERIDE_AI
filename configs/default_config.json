@@ -26,7 +26,7 @@
   "yolo_model_path": "models/pretrained/yolo11n.pt",
   "yolo_imgsz": 416,
   "person_conf_threshold": 0.30,
-  "pose_backend": "disabled",
+  "pose_backend": "rtmw_wholebody",
   "show_person_boxes": true,
   "show_pose_skeleton": true,
   "additional_camera_indices": [],
@@ -34,6 +34,22 @@
   "continuous_capture_interval_sec": 2.0,
   "max_incoming_training_images": 500,
   "gemini_api_key": "",
-  "gemini_model": "gemini-2.5-flash",
-  "gemini_auto_context_on_incident": false
+  "gemini_model": "gemini-3.5-flash-lite",
+  "gemini_auto_context_on_incident": false,
+  "face_distress_enabled": true,
+  "face_covered_duration_sec": 2.0,
+  "restraint_duration_sec": 2.5,
+  "kidnapping_incident_cooldown_sec": 60.0,
+  "location": {
+    "fixed_override_enabled": false,
+    "fixed_lat": null,
+    "fixed_lon": null
+  },
+  "vlm": {
+    "enabled": true,
+    "profile": "auto",
+    "timeout_sec": 15.0,
+    "dispatch_cooldown_sec": 12.0,
+    "fallback_duration_sec": 4.0
+  }
 }

@@ -16,6 +16,7 @@ from PySide6.QtCore import QThread, Signal
 
 from app.ai.hand_tracker import HandLandmarkerModelError, HandTracker
 from app.ai.state_machine import StateMachineConfig
+from app.ai.vlm_verifier import AsyncVLMVerifier, VLMVerificationResult
 from app.camera.camera_manager import CameraManager, CameraProfile
 from app.core.config import AppConfig
 from app.core.event_bus import EventBus
@@ -31,10 +32,12 @@ from app.evidence.storage import LocalEvidenceStore
 from app.incidents.manager import IncidentManager
 from app.incidents.schemas import Incident
 from app.location.gps_provider import LocationService
+from app.vision.face_distress import FaceDistressAnalyzer
 from app.vision.multi_person_tracker import TrackerAlgorithm
 from app.vision.person_detector import PersonDetector, PersonDetectorError
 from app.vision.person_pipeline import MultiPersonVisionPipeline
 from app.vision.pose_estimator import PoseBackend, PoseEstimator
+from app.vision.surroundings_analyzer import SurroundingsAnalyzer
 
 logger = logging.getLogger(__name__)
 
@@ -186,6 +189,54 @@ class MonitoringWorker(QThread):
         except Exception as exc:
             logger.exception("Failed to save incident evidence for %s: %s", incident.incident_id, exc)
 
+    def handle_vlm_verification(self, result: VLMVerificationResult) -> Optional[Incident]:
+        """Handle confirmed kidnapping/restraint verification (VLM or >=4s fallback) non-blockingly."""
+        if not result.kidnapping_or_coercion_detected:
+            return None
+        with self._config_lock:
+            cfg = self._config
+        fix = self._location_service.get_current_location()
+        loc_dict = fix.to_dict() if fix else None
+        location_status = "available" if fix is not None else "unavailable"
+
+        inc = self._incident_manager.trigger_restraint_auto_ack_incident(
+            camera_id=result.camera_id,
+            track_id=result.affected_track_id,
+            vlm_verification=result.to_manifest_dict(),
+            location_dict=loc_dict,
+            location_status=location_status,
+            cooldown_sec=cfg.kidnapping_incident_cooldown_sec,
+        )
+        if inc is None:
+            return None
+
+        self._save_incident_evidence_sync(inc, result.raw_trigger_frame_bgr, result.camera_id)
+        self._evidence_store.record_acknowledgment(
+            incident_id=inc.incident_id,
+            acknowledged_at=inc.acknowledged_at or inc.timestamp,
+            ack_location=loc_dict,
+            ack_frame_bgr=result.raw_trigger_frame_bgr,
+            camera_id=result.camera_id,
+            som_frame_bgr=result.som_frame_bgr,
+            pre_event_frames_bgr=result.pre_event_frames_bgr,
+            extra_manifest_fields={
+                "acknowledged_by": inc.metadata.get("acknowledged_by", "AI_AUTO_VERIFIER"),
+                "auto_acknowledged": True,
+                "timestamp_utc": inc.metadata.get("timestamp_utc"),
+                "timestamp_local": inc.metadata.get("timestamp_local"),
+                "unix_epoch_ms": inc.metadata.get("unix_epoch_ms"),
+                "location_status": location_status,
+                "vlm_verification": result.to_manifest_dict(),
+            },
+        )
+        if self._evidence_repo is not None:
+            self._evidence_repo.update_acknowledgment(
+                incident_id=inc.incident_id,
+                acknowledged_at=inc.acknowledged_at or inc.timestamp,
+                status=inc.status,
+            )
+        return inc
+
     def apply_config(self, new_cfg: AppConfig) -> None:
         with self._config_lock:
             restart_cam = (
@@ -201,6 +252,13 @@ class MonitoringWorker(QThread):
         self._incident_manager.configure(
             cooldown_sec=new_cfg.duplicate_alert_cooldown_sec,
             sound_enabled=new_cfg.alert_sound_enabled,
+            restraint_cooldown_sec=new_cfg.kidnapping_incident_cooldown_sec,
+        )
+        loc_cfg = new_cfg.location or {}
+        self._location_service.configure_static_override(
+            enabled=bool(loc_cfg.get("fixed_override_enabled", False)),
+            lat=loc_cfg.get("fixed_lat"),
+            lon=loc_cfg.get("fixed_lon"),
         )
         if restart_cam and self.isRunning():
             self._camera_manager.stop_all()
@@ -298,10 +356,39 @@ class MonitoringWorker(QThread):
             except PersonDetectorError as exc:
                 logger.warning("PersonDetector disabled due to load error: %s", exc)
 
+        loc_cfg = cfg.location or {}
+        self._location_service.configure_static_override(
+            enabled=bool(loc_cfg.get("fixed_override_enabled", False)),
+            lat=loc_cfg.get("fixed_lat"),
+            lon=loc_cfg.get("fixed_lon"),
+        )
+        self._incident_manager.configure(
+            cooldown_sec=cfg.duplicate_alert_cooldown_sec,
+            sound_enabled=cfg.alert_sound_enabled,
+            restraint_cooldown_sec=cfg.kidnapping_incident_cooldown_sec,
+        )
+
         pose_estimator = PoseEstimator(
             backend=PoseBackend(cfg.pose_backend),
-            device="cpu",
+            device="auto",
         )
+        face_analyzer = FaceDistressAnalyzer(
+            enabled=cfg.face_distress_enabled,
+            face_covered_duration_sec=cfg.face_covered_duration_sec,
+        )
+        surroundings_analyzer = SurroundingsAnalyzer(
+            restraint_duration_sec=cfg.restraint_duration_sec,
+        )
+        vlm_cfg = cfg.vlm or {}
+        vlm_verifier = AsyncVLMVerifier(
+            enabled=bool(vlm_cfg.get("enabled", True)),
+            profile=str(vlm_cfg.get("profile", "auto")),
+            timeout_sec=float(vlm_cfg.get("timeout_sec", 15.0)),
+            dispatch_cooldown_sec=float(vlm_cfg.get("dispatch_cooldown_sec", 12.0)),
+            fallback_duration_sec=float(vlm_cfg.get("fallback_duration_sec", 4.0)),
+            on_verified=self.handle_vlm_verification,
+        )
+        vlm_verifier.start()
 
         self._camera_manager.configure_cameras(self._build_camera_profiles(cfg))
         self._camera_manager.start_all()
@@ -332,6 +419,8 @@ class MonitoringWorker(QThread):
                     trained_model_path=current_cfg.resolve_selected_model(),
                     confidence_threshold=current_cfg.trained_model_confidence_threshold,
                     multi_person_enabled=current_cfg.multi_person_enabled,
+                    face_distress_analyzer=face_analyzer,
+                    surroundings_analyzer=surroundings_analyzer,
                 )
                 pipelines[cid] = pl
             return pl
@@ -345,7 +434,7 @@ class MonitoringWorker(QThread):
 
                 if reconfig:
                     if pose_estimator.backend.value != cfg.pose_backend:
-                        pose_estimator = PoseEstimator(backend=PoseBackend(cfg.pose_backend), device="cpu")
+                        pose_estimator = PoseEstimator(backend=PoseBackend(cfg.pose_backend), device="auto")
                     if cfg.multi_person_enabled and person_detector is None:
                         try:
                             person_detector = PersonDetector(
@@ -457,6 +546,14 @@ class MonitoringWorker(QThread):
                         if inc is not None:
                             self._save_incident_evidence_sync(inc, packet.frame_bgr, cid)
 
+                    vlm_verifier.evaluate_and_dispatch(
+                        camera_id=cid,
+                        frame_bgr=packet.frame_bgr,
+                        tracks=out.person_tracks,
+                        surroundings_snapshot=out.surroundings_snapshot or {},
+                        ts=packet.timestamp,
+                    )
+
                     now_mono = time.monotonic()
                     ts_q = inf_timestamps.setdefault(cid, collections.deque(maxlen=45))
                     ts_q.append(now_mono)
@@ -498,6 +595,8 @@ class MonitoringWorker(QThread):
                         person_detector_ms=out.person_detector_ms,
                         pose_ms=out.pose_ms,
                         hand_ms=out.hand_ms,
+                        surroundings_snapshot=out.surroundings_snapshot or {},
+                        vlm_status=vlm_verifier.status,
                         raw_metadata={
                             "mean_luma": round(out.quality_report.mean_luma, 1),
                             "is_low_light": out.quality_report.is_low_light,
@@ -527,6 +626,7 @@ class MonitoringWorker(QThread):
                         avg_latency_ms=ps.avg_latency_ms,
                     )
         finally:
+            vlm_verifier.stop()
             self._camera_manager.stop_all()
             hand_tracker.close()
             ps = self._perf.snapshot()

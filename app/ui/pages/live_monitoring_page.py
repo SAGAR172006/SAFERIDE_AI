@@ -2,21 +2,27 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from pathlib import Path
 from typing import List
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QTableWidget,
+    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -43,6 +49,7 @@ class LiveMonitoringPage(QWidget):
     mirror_toggled = Signal(bool)
     manual_sos_requested = Signal()
     fullscreen_toggled = Signal(bool)
+    stage2_feedback_submitted = Signal(bool, str)  # worked (bool), reason (str)
 
     def __init__(
         self,
@@ -56,6 +63,13 @@ class LiveMonitoringPage(QWidget):
         self._running = False
         self._fullscreen = False
         self._selected_camera_id: str | None = None
+        self._last_stage_progress = 0
+        self._stage2_prompt_active = False
+        self._stage2_yes_count = 0
+        self._stage2_no_count = 0
+        self._stage2_timer = QTimer(self)
+        self._stage2_timer.setSingleShot(True)
+        self._stage2_timer.timeout.connect(self._on_stage2_timeout)
         self._build_ui(show_landmarks, mirror_preview, show_person_boxes, show_pose_skeleton)
 
     def _build_ui(
@@ -229,6 +243,33 @@ class LiveMonitoringPage(QWidget):
         self.stage_feedback_lbl.setWordWrap(True)
         det_lay.addWidget(self.stage_feedback_lbl)
 
+        # Interactive Stage 2 Feedback Prompt ("Did it work?")
+        self.stage2_prompt_box = QFrame()
+        self.stage2_prompt_box.setObjectName("SurfaceSubtle")
+        self.stage2_prompt_box.setVisible(False)
+        s2_lay = QHBoxLayout(self.stage2_prompt_box)
+        s2_lay.setContentsMargins(10, 8, 10, 8)
+        s2_lay.setSpacing(8)
+
+        self.stage2_q_lbl = QLabel("Stage 2 cleared — Did it work?")
+        self.stage2_q_lbl.setStyleSheet("color: #F2F2F2; font-size: 12px; font-weight: 600; background: transparent;")
+        s2_lay.addWidget(self.stage2_q_lbl, stretch=1)
+
+        self.stage2_yes_btn = QPushButton("Yes")
+        self.stage2_yes_btn.setObjectName("SuccessBtn")
+        self.stage2_yes_btn.clicked.connect(lambda: self._resolve_stage2_feedback(True, "user_yes"))
+        s2_lay.addWidget(self.stage2_yes_btn)
+
+        self.stage2_no_btn = QPushButton("No")
+        self.stage2_no_btn.setObjectName("DangerBtn")
+        self.stage2_no_btn.clicked.connect(lambda: self._resolve_stage2_feedback(False, "user_no"))
+        s2_lay.addWidget(self.stage2_no_btn)
+        det_lay.addWidget(self.stage2_prompt_box)
+
+        self.stage2_stats_lbl = QLabel("Stage 2 Feedback: Yes 0 | No 0")
+        self.stage2_stats_lbl.setObjectName("MutedText")
+        det_lay.addWidget(self.stage2_stats_lbl)
+
         panel_layout.addWidget(det_card)
 
         # Section C: System & Tracking Health (Compact Aligned Data Table)
@@ -297,7 +338,7 @@ class LiveMonitoringPage(QWidget):
 
         panel_layout.addWidget(tel_card)
 
-        # Section D: Active Person Tracking (Session-Only)
+        # Section D: Active Person Tracking (Session-Only 6-Column Table)
         trk_card = QFrame()
         trk_card.setObjectName("Card")
         trk_lay = QVBoxLayout(trk_card)
@@ -306,11 +347,23 @@ class LiveMonitoringPage(QWidget):
         trk_hdr = QLabel("ACTIVE PERSON TRACKING (SESSION-ONLY)")
         trk_hdr.setObjectName("CardTitle")
         trk_lay.addWidget(trk_hdr)
-        self.tracks_list = QListWidget()
-        self.tracks_list.setMinimumHeight(92)
-        self.tracks_list.setMaximumHeight(135)
-        self.tracks_list.addItem(QListWidgetItem("No active person tracks."))
-        trk_lay.addWidget(self.tracks_list)
+
+        self.tracks_table = QTableWidget(0, 6)
+        self.tracks_table.setHorizontalHeaderLabels([
+            "Track ID", "Zone", "Pose State", "Hands", "Confidence", "Status"
+        ])
+        self.tracks_table.setAlternatingRowColors(True)
+        self.tracks_table.setShowGrid(False)
+        self.tracks_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.tracks_table.setSelectionMode(QTableWidget.NoSelection)
+        self.tracks_table.verticalHeader().setVisible(False)
+        self.tracks_table.verticalHeader().setDefaultSectionSize(26)
+        hdr = self.tracks_table.horizontalHeader()
+        hdr.setSectionResizeMode(QHeaderView.ResizeToContents)
+        hdr.setStretchLastSection(True)
+        self.tracks_table.setMinimumHeight(105)
+        self.tracks_table.setMaximumHeight(165)
+        trk_lay.addWidget(self.tracks_table)
         panel_layout.addWidget(trk_card)
 
         # Recent Alerts
@@ -365,6 +418,9 @@ class LiveMonitoringPage(QWidget):
         self.stop_btn.setEnabled(running)
         self.camera_combo.setEnabled(not running)
         if not running:
+            if self._stage2_prompt_active:
+                self._resolve_stage2_feedback(False, "monitoring_stopped")
+            self._last_stage_progress = 0
             apply_badge_style(self.health_badge, "neutral", "Stopped")
             apply_badge_style(self.cam_feed_badge, "neutral", "Stopped")
             self.video_widget.clear_feed("Camera monitoring stopped.")
@@ -372,8 +428,7 @@ class LiveMonitoringPage(QWidget):
             self.inf_fps_lbl.setText("0.0 FPS")
             self.hands_lbl.setText("0")
             self.tracks_lbl.setText("0 (0 Obs / 0 Pred)")
-            self.tracks_list.clear()
-            self.tracks_list.addItem(QListWidgetItem("No active person tracks."))
+            self.tracks_table.setRowCount(0)
             self.seq_bar.setValue(0)
             self._update_stage_feedback(0)
 
@@ -409,7 +464,7 @@ class LiveMonitoringPage(QWidget):
                     person_tracks=snap.person_tracks,
                     show_person_boxes=self.person_boxes_chk.isChecked(),
                     show_pose_skeleton=self.pose_chk.isChecked(),
-                    overlay_banner=f"{snap.camera_id}  |  {snap.tracker_name}",
+                    overlay_banner=f"{snap.camera_id}  |  {snap.tracker_name}  |  VLM: {snap.vlm_status}",
                 )
 
         self.gesture_lbl.setText(snap.primary_gesture)
@@ -433,6 +488,7 @@ class LiveMonitoringPage(QWidget):
         prog = int(snap.primary_stage_progress)
         self.seq_bar.setValue(prog)
         self._update_stage_feedback(prog)
+        self._handle_stage2_prompt(prog)
 
         if snap.camera_health == CameraHealthStatus.HEALTHY:
             apply_badge_style(self.health_badge, "normal", "Healthy (Active)")
@@ -459,18 +515,28 @@ class LiveMonitoringPage(QWidget):
         self.stage_lat_lbl.setText(
             f"{snap.person_detector_ms:.1f} / {snap.hand_ms:.1f} / {snap.pose_ms:.1f} ms"
         )
-        self.tracks_list.clear()
-        if not snap.person_tracks:
-            self.tracks_list.addItem(QListWidgetItem("No active person tracks."))
-        else:
-            for trk in snap.person_tracks:
-                gest = ", ".join(hs.gesture_name for hs in trk.hand_states) if trk.hand_states else "No hand"
-                pose_tag = " | Pose OK" if trk.pose is not None else ""
-                self.tracks_list.addItem(
-                    QListWidgetItem(
-                        f"{trk.track_id} [{trk.visibility_state.value} {trk.confidence:.2f}] — {gest}{pose_tag}"
-                    )
-                )
+        self.tracks_table.setRowCount(len(snap.person_tracks))
+        for r_idx, trk in enumerate(snap.person_tracks):
+            cx = 0.5 * (trk.bbox_xyxy[0] + trk.bbox_xyxy[2])
+            zone = "Left" if cx < 0.33 else ("Right" if cx > 0.66 else "Center")
+            pose_txt = "Pose OK" if trk.pose is not None else (
+                trk.hand_states[0].gesture_name if trk.hand_states else "—"
+            )
+            st_val = trk.visibility_state.value
+            st_item = QTableWidgetItem(st_val)
+            if st_val == "Observed":
+                st_item.setForeground(QColor("#35B779"))
+            elif st_val == "Predicted":
+                st_item.setForeground(QColor("#E5A83B"))
+            else:
+                st_item.setForeground(QColor("#707478"))
+
+            self.tracks_table.setItem(r_idx, 0, QTableWidgetItem(trk.track_id))
+            self.tracks_table.setItem(r_idx, 1, QTableWidgetItem(zone))
+            self.tracks_table.setItem(r_idx, 2, QTableWidgetItem(pose_txt))
+            self.tracks_table.setItem(r_idx, 3, QTableWidgetItem(str(len(trk.hands))))
+            self.tracks_table.setItem(r_idx, 4, QTableWidgetItem(f"{trk.confidence:.2f}"))
+            self.tracks_table.setItem(r_idx, 5, st_item)
 
     def _update_stage_feedback(self, prog: int) -> None:
         if prog >= 3:
@@ -497,6 +563,55 @@ class LiveMonitoringPage(QWidget):
             apply_badge_style(self.stage3_pill, "neutral", "3. Close Fist")
             self.stage_feedback_lbl.setStyleSheet("color: #707478; font-size: 12px;")
             self.stage_feedback_lbl.setText("Waiting for Stage 1 (Open Palm).")
+
+    def _handle_stage2_prompt(self, prog: int) -> None:
+        # Trigger "Did it work?" prompt every time we enter Stage 2
+        if prog == 2 and self._last_stage_progress != 2:
+            self._stage2_prompt_active = True
+            self.stage2_prompt_box.setVisible(True)
+            self._stage2_timer.start(6000)  # 6s window to respond before auto-No
+        elif self._stage2_prompt_active and prog < 2 and self._last_stage_progress >= 2:
+            # Sequence dropped/expired without completing all 3 stages and without response -> No
+            self._resolve_stage2_feedback(False, "incomplete_without_stage3")
+        self._last_stage_progress = prog
+
+    def _on_stage2_timeout(self) -> None:
+        if self._stage2_prompt_active:
+            self._resolve_stage2_feedback(False, "no_response_timeout")
+
+    def _resolve_stage2_feedback(self, worked: bool, reason: str) -> None:
+        if not self._stage2_prompt_active:
+            return
+        self._stage2_prompt_active = False
+        self._stage2_timer.stop()
+        self.stage2_prompt_box.setVisible(False)
+        if worked:
+            self._stage2_yes_count += 1
+            tag = "Yes"
+        else:
+            self._stage2_no_count += 1
+            tag = f"No ({reason})"
+        self.stage2_stats_lbl.setText(
+            f"Stage 2 Feedback: Yes {self._stage2_yes_count} | No {self._stage2_no_count}  (Last: {tag})"
+        )
+        try:
+            import json
+            log_path = Path("SafeRide_Data") / "stage2_feedback.jsonl"
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with log_path.open("a", encoding="utf-8") as fh:
+                fh.write(
+                    json.dumps(
+                        {
+                            "timestamp": datetime.now().isoformat(timespec="seconds"),
+                            "worked": worked,
+                            "reason": reason,
+                        }
+                    )
+                    + "\n"
+                )
+        except Exception:
+            pass
+        self.stage2_feedback_submitted.emit(worked, reason)
 
     def update_incident_summary(self, active_count: int, recent: List[Incident]) -> None:
         self.active_inc_lbl.setText(str(active_count))
